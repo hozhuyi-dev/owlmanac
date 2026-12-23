@@ -1,6 +1,6 @@
 // The cover (npm run covers): the puzzle built against brute force, frozen part-way through the search.
 import fs from "node:fs";
-import { ACCENT, FG, FONT, HEIGHT, WIDTH, gridLines, svg } from "../../../../scripts/cover-kit.mjs";
+import { FG, FONT, HEIGHT, INK, WIDTH, gridLines, svg } from "../../../../scripts/cover-kit.mjs";
 
 export default async function cover() {
   const source = fs.readFileSync(new URL("./engine/puzzles.ts", import.meta.url), "utf8");
@@ -42,8 +42,8 @@ export default async function cover() {
       const clue = clues[index] !== 0;
       const cx = x + (index % 9) * cell + cell / 2;
       const cy = y + Math.floor(index / 9) * cell + cell / 2;
-      return `<text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="${FONT}" font-size="46" font-weight="${clue ? 700 : 400}" fill="${clue ? FG : ACCENT}">${digit}</text>`;
+      return `<text x="${cx}" y="${cy}" dy="0.35em" text-anchor="middle" font-family="${FONT}" font-size="46" font-weight="${clue ? 700 : 400}" fill="${clue ? FG : INK}">${digit}</text>`;
     })
     .join("");
-  return svg(gridLines({ x, y, cell, size: 9, regions: boxes }) + digits);
+  return svg(gridLines({ x, y, cell, size: 9, regions: boxes, thick: INK }) + digits);
 }

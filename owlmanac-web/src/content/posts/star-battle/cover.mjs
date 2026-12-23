@@ -2,7 +2,7 @@
 // constellation. Needs the shared star-battle WASM (npm run wasm).
 import fs from "node:fs";
 import init, { StarBattle } from "../../../wasm/star-battle/star_battle_wasm.js";
-import { ACCENT, FG, HEIGHT, WIDTH, gridLines, random, starPath, svg } from "../../../../scripts/cover-kit.mjs";
+import { FG, HEIGHT, INK, WIDTH, gridLines, random, starPath, svg } from "../../../../scripts/cover-kit.mjs";
 
 export default async function cover() {
   await init({ module_or_path: fs.readFileSync(new URL("../../../wasm/star-battle/star_battle_wasm_bg.wasm", import.meta.url)) });
@@ -21,8 +21,8 @@ export default async function cover() {
     return `<circle cx="${(next() * WIDTH).toFixed(1)}" cy="${(next() * HEIGHT).toFixed(1)}" r="${(0.6 + next() * 1.4).toFixed(1)}" fill="${FG}" opacity="${opacity}"/>`;
   }).join("");
   const glow =
-    `<defs><radialGradient id="glow"><stop offset="0" stop-color="${ACCENT}" stop-opacity="0.55"/>` +
-    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></radialGradient></defs>`;
+    `<defs><radialGradient id="glow"><stop offset="0" stop-color="${INK}" stop-opacity="0.55"/>` +
+    `<stop offset="1" stop-color="${INK}" stop-opacity="0"/></radialGradient></defs>`;
   const stars = solution
     .map(({ row, col }) => {
       const [cx, cy] = [x + col * cell + cell / 2, y + row * cell + cell / 2];

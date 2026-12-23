@@ -1,7 +1,7 @@
 // The cover (npm run covers): twenty of the roofs the reader could try. It must not give the game away,
 // so it doesn't say what they cost, and none is near the best at any price of a joint.
 import fs from "node:fs";
-import { ACCENT, FG, HEIGHT, WIDTH, random, svg } from "../../../../scripts/cover-kit.mjs";
+import { FG, HEIGHT, INK, WIDTH, random, svg } from "../../../../scripts/cover-kit.mjs";
 
 const [COLS, ROWS] = [5, 4];
 const MARGIN = 40;
@@ -55,7 +55,7 @@ function draw({ shallow, deep, top, bottom, web, supports }, share) {
   const members = (ends) => ends.flatMap((end, i) => (i % 2 ? [] : `M${node(end)}L${node(ends[i + 1])}`)).join("");
   return (
     `<path d="${supports.map((end) => `M${node(end)}L${node(end, GROUND)}`).join("")}" stroke="${FG}" stroke-width="3.5"/>` +
-    `<path d="${members(bottom)}${members(web)}" stroke="${ACCENT}" stroke-opacity="0.45" stroke-width="1"/>` +
-    `<path d="${members(top)}" stroke="${ACCENT}" stroke-width="1.6"/>`
+    `<path d="${members(bottom)}${members(web)}" stroke="${INK}" stroke-opacity="0.45" stroke-width="1"/>` +
+    `<path d="${members(top)}" stroke="${INK}" stroke-width="1.6"/>`
   );
 }

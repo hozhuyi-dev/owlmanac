@@ -1,7 +1,7 @@
 // The cover (npm run covers): what a test is worth everywhere on a made-up landscape, one dot for each
 // place, after a few tests (white). The ring is where the engine tests next.
 import fs from "node:fs";
-import { ACCENT, BG, FG, HEIGHT, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";
+import { BG, FG, HEIGHT, INK, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";
 import init, { Engine } from "../../../wasm/next-guess/next_guess_wasm.js";
 
 const GAP = 32;
@@ -30,7 +30,7 @@ export default async function cover() {
   const at = ([x, y]) => `cx="${(x * WIDTH).toFixed(1)}" cy="${(top + y * ROWS * GAP).toFixed(1)}"`;
   const dots = places.map((place, index) => {
     const share = Math.sqrt(worth[index] / most);
-    return `<circle ${at(place)} r="${(2 + 11 * share).toFixed(1)}" fill="${ACCENT}" fill-opacity="${(0.25 + 0.75 * share).toFixed(2)}"/>`;
+    return `<circle ${at(place)} r="${(2 + 11 * share).toFixed(1)}" fill="${INK}" fill-opacity="${(0.25 + 0.75 * share).toFixed(2)}"/>`;
   });
   const tests = TESTS.map((test) => `<circle ${at(test)} r="17" fill="${FG}" stroke="${BG}" stroke-width="9"/>`);
   const next = `<circle ${at(places[worth.indexOf(most)])} r="34" fill="none" stroke="${FG}" stroke-width="6"/>`;

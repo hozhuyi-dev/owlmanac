@@ -1,7 +1,7 @@
 // The cover (npm run covers): random curves that all meet the same five tests, as in the second figure.
 // The tests are made up, so the cover says nothing about the roof.
 import fs from "node:fs";
-import { ACCENT, BG, FG, HEIGHT, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";
+import { BG, FG, HEIGHT, INK, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";
 import init, { curves } from "../../../wasm/next-guess/next_guess_wasm.js";
 
 const COUNT = 60;
@@ -17,7 +17,7 @@ export default async function cover() {
   const place = (x, height) => `${(x * WIDTH).toFixed(1)},${(HEIGHT * (0.5 - height * 0.2)).toFixed(1)}`;
   const lines = Array.from({ length: COUNT }, (_, curve) => {
     const path = [...asked].map((x, at) => place(x, drawn[curve * POINTS + at])).join("L");
-    return `<path d="M${path}" fill="none" stroke="${ACCENT}" stroke-opacity="0.5" stroke-width="2.5"/>`;
+    return `<path d="M${path}" fill="none" stroke="${INK}" stroke-opacity="0.5" stroke-width="2.5"/>`;
   });
   const dots = TESTS.map((x, at) => {
     const [cx, cy] = place(x, VALUES[at]).split(",");

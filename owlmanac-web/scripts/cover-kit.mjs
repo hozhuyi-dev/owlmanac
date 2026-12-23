@@ -13,7 +13,9 @@ export const HEIGHT = 900;
 export const BG = "#2b2b2b";
 export const LINE = "#4a4a4a";
 export const FG = "#fafafa";
-export const ACCENT = "#9bd4e4";
+// The covers' own colour, lamplight: never the site's teal, which the home page already redraws them in, so
+// looking at one shows. As bright as the teal, so it redraws the same.
+export const INK = "#ffc04d";
 export const FONT = "Inter, 'Segoe UI', Arial, sans-serif";
 // Series colours, read from the site's palette so the covers match its charts.
 export const SERIES = [...fs.readFileSync(path.join(root, "src/core/plot/palette.ts"), "utf8").matchAll(/"(#[0-9a-f]{6})"/g)].map(
