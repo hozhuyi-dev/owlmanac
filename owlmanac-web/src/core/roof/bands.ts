@@ -1,3 +1,4 @@
+import { SERIES } from "@/core/plot/palette";
 import { NEAR } from "./landscape";
 
 // One hue, in steps: the cheaper a roof, the stronger the colour, on both themes.
@@ -26,3 +27,20 @@ export const costLegend = BANDS.map((band, at) => ({
   colour: tint(band.strength),
   label: Number.isFinite(band.upTo) ? percent(band.upTo) : `${percent(BANDS[at - 1].upTo)}+`,
 }));
+
+// How much a guess is in doubt, give or take, as a share of it.
+const DOUBTS = [
+  { upTo: 0.02, strength: 6, label: "2%" },
+  { upTo: 0.05, strength: 22, label: "5%" },
+  { upTo: 0.1, strength: 42, label: "10%" },
+  { upTo: 0.2, strength: 64, label: "20%" },
+  { upTo: Infinity, strength: 95, label: "20%+" },
+];
+const DOUBT = SERIES[3];
+
+export function doubtColour({ cost, low, high }: { cost: number; low: number; high: number }): string {
+  const share = (high - low) / 2 / cost;
+  return tint(DOUBTS.find((band) => share <= band.upTo)!.strength, DOUBT);
+}
+
+export const doubtLegend = DOUBTS.map(({ strength, label }) => ({ colour: tint(strength, DOUBT), label }));

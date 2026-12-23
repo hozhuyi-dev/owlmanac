@@ -1,0 +1,126 @@
+---
+title: "Where to Look Next"
+description: "Test the design that looks cheapest, or the one you know least about? Either rule alone goes wrong. One number settles it, and finishes the engine."
+pubDate: 2026-12-23T10:00:00Z
+cover: ./cover.png
+coverAlt: "A field of small blue dots, shrinking to nothing around a few white points and swelling in the gaps between them, with one place ringed"
+tags: ["Algorithms", "Structural Engineering"]
+tools: ["Rust", "WebAssembly"]
+series: "The next best guess"
+draft: true
+---
+
+import Figure from "@/components/post/Figure.astro";
+import HarderProblems from "./figures/HarderProblems.vue";
+import TheRace from "./figures/TheRace.vue";
+import TwoRules from "./figures/TwoRules.vue";
+import WatchIt from "./figures/WatchIt.vue";
+import WithALimit from "./figures/WithALimit.vue";
+import WorthOfATest from "./figures/WorthOfATest.vue";
+
+## Two rules that don't work
+
+By the end of [the last post](../a-surface-through-a-few-points/), a handful of tests gave us two things for every roof we hadn't tested: a guess at what it costs, and how much to doubt that guess. Now to use them. Which roof do we test next?
+
+There are two obvious rules. Test the roof that looks cheapest, because cheap is what we're after. Or test the one we doubt most, because that's where we'd learn most.
+
+Here are both, starting from the same five spread-out tests. The solid ring is the roof each would test next, and the dashed one is the best there is. Drag the slider to watch them go.
+
+<Figure caption="Two ways to choose the next roof, on the map each goes by. The table counts 60 searches by each rule.">
+  <TwoRules client:visible />
+</Figure>
+
+Going for the cheapest guess finds a good spot at about 2 m deep and 9 bays, and then can't leave it. Each test there makes it surer of the roofs next door, and one of those always looks cheapest. After 20 tests it's still 3.8% over the best, which is only two rows up the map.
+
+Going for the most doubt has the opposite problem. It's least sure about very shallow roofs, so that's where nearly all its tests go. Most of them can't even be built, and a roof that can't be built has no cost to learn from, so it stays just as unsure and tries the one next door. It finds the best roof in only 8% of searches, and the ones that do had it among their first five tests.
+
+One rule only uses what it knows, and the other only asks what it doesn't. If you've ever picked between a favourite restaurant and a new one, you've met this problem.
+
+## What a test is worth
+
+The way out is to ask a better question. Not "how cheap does it look?" or "how unsure am I?", but **how much do I expect this test to save me?**
+
+Take one depth. The surface doesn't say what it costs, it says what it *could* cost: probably about this, perhaps more, perhaps less. Compare each of those costs with the cheapest roof so far. If it's higher, we've lost a test, but we still have the roof we had, so that counts as saving nothing. If it's lower, we've saved the difference. Average over everything it could be, likely costs counting for more, and that's what the test is worth.
+
+It's called the *expected improvement*. In the figure, the bell on its side is what one depth could cost, and the coloured part of it is where that beats the cheapest so far. The lower chart does the sum for every depth.
+
+<Figure caption="A 7-bay roof after three tests: what each depth could cost, and what testing it would save on average. Tap to test a depth of your own.">
+  <WorthOfATest client:visible />
+</Figure>
+
+A test can be worth a lot for two reasons. The guess is low, so the bell sits near the line. Or the doubt is large, so the bell is wide, and its tail reaches past the line even though its middle doesn't. That's both rules in one number, and nobody had to decide how to balance them. Where there's neither, the worth falls to nothing.
+
+Press "Test the best place" a few times, and watch the scale of the lower chart. The three humps shrink away one after another, and the third test lands on the best depth, 2.80 m. That one comes out cheaper than expected, so for a moment the depths beside it look promising too. One more test, and there's next to nothing left to save.
+
+The idea goes back to Jonas Mockus and his colleagues in the 1970s. In 1998 Donald Jones, Matthias Schonlau and William Welch paired it with the kind of surface we built last time, and [their paper](https://doi.org/10.1023/A:1008306431147) is still the classic way to do it. Adding up all those possible costs sounds slow, but for a bell curve there's a short formula, so our engine can compare over a thousand places before each test.
+
+## Watching it search
+
+That was the last piece. The engine is now a loop:
+
+1. Test a few designs, spread out.
+2. Draw the surface through every test so far.
+3. Test the design that's expected to save the most.
+4. Go back to 2.
+
+Here it is with both numbers, from the same five tests that the two rules had. Drag the slider, and switch between what it guesses, how much it doubts, and what it makes of the two.
+
+<Figure caption="Our engine choosing every test after the first five. The solid ring is its next one, and the dashed ring is the best roof there is.">
+  <WatchIt client:visible />
+</Figure>
+
+It finds the best roof on its tenth test. Look at the worth after five: there are whole regions worth trying. By ten, what's left is mostly deep roofs with few bays. It tries one of those, then checks around the best roof, and by 18 the whole map has faded.
+
+## When to stop
+
+That fading map answers the other question from the first post: when should I stop? By hand, you stop when you run out of time or patience. The engine knows what it expects the next test to save, so it can stop when that's no longer worth having.
+
+One small number could be a fluke, so it waits for five in a row, each expected to save less than 0.03% of the cost. Here that comes after 18 tests, eight more than it needed. That's the price of being sure enough: it can't know that it has found the best, only that it no longer expects to do better.
+
+It's worth remembering that the surface is a bit too sure of itself, so this is advice and not a promise. If you have the time, let it run on.
+
+## The race again
+
+In [Twenty Tries](../twenty-tries/), going one number at a time beat random search and the genetic algorithm. Here they are again, with our engine in.
+
+<Figure caption="How far over the cheapest roof each method typically is, after each number of tests, over 200 random starts, or 60 for our engine. The dashed line is 1% over, which counts as finding it.">
+  <TheRace client:visible />
+</Figure>
+
+Within 20 tests, our engine finds the best roof in 97% of searches. The two rules from the top of this post, which look at exactly the same surface, manage 52% and 8%. So the surface alone wasn't enough, and neither was choosing well: it takes both.
+
+## Designs that aren't allowed
+
+So far a roof was good if it was cheap. Real designs also have limits. Say the foundations are already built, and can only take 17 tonnes of steel. The best roof weighs 18.3, so it's out. And you only find out what a roof weighs by testing it.
+
+A limit gets a surface of its own, drawn through how much of the limit each test used. With the doubt in that surface, we can say how likely an untested roof is to pass. A saving you might not be allowed to keep is worth less, so multiply the two:
+
+> **worth** = what it's expected to save, if it passes × the chance that it passes
+
+<Figure caption="The same roofs with at most 17 tonnes of steel. A cross is a roof that was too heavy, or couldn't be built. This is one of the engine's luckier starts, and others take it two or three times as many tests, or more.">
+  <WithALimit client:visible />
+</Figure>
+
+None of the first five roofs passes, so there's nothing to improve on yet, and it simply tests wherever passing is likeliest. Once it has one that passes, the two pull apart. The biggest savings are where roofs are probably too heavy, and the likeliest to pass are too much like what it already has. Switch between the three maps to see the trade. Often it takes a long shot, because a small chance of a big saving can be worth a test, and a cross on the map teaches it where the limit is.
+
+It matters that a test says *how much* of the limit it used. "1% too heavy" and "twice too heavy" are both a fail, but only one of them means you're nearly there.
+
+## Harder problems
+
+Two numbers and 949 roofs are easy to draw, but nobody needs an engine for them. So here are two harder problems.
+
+The first is the same roof with four numbers: also how much deeper it gets over the columns, and how high it rises. The second isn't a roof at all. It's a steel bracket welded to a plate, with four sizes to choose and five limits to keep, for the strength of the weld and the bar, how far it bends, and what can be welded. It's a classic test for optimisers, known as the welded beam, moved here to European steel and rules.
+
+<Figure caption="How far over the best each method typically is. Too slow to run while you wait, so these were raced beforehand. One line is our engine told only whether each bracket passed.">
+  <HarderProblems client:visible />
+</Figure>
+
+With four numbers, the roof takes our engine about 27 tests, and the other methods mostly never get there in 60. The extra numbers turned out to be hardly worth having, though: they make the best roof only 0.1% cheaper. That's useful to know as well, and it's a lot to find out by hand.
+
+The bracket is where the usual methods fall apart. Its best design uses up two of its limits completely, so anything slightly cheaper fails. After 40 tests our engine is typically 0.5% over the best. One number at a time is 19% over, and the others are further off still. Tell our engine only "pass" or "fail", and it's 28% over: worse than changing one number at a time.
+
+## Next
+
+That's the engine finished. It suggests a design, you test it any way you like and say what you found, and it suggests another. It doesn't know what a roof is.
+
+So far, though, you've only seen it work on roofs I tested beforehand. In the next post the sealed box comes open: a roof you can shape yourself, in 3D, with the engine designing it while you watch.

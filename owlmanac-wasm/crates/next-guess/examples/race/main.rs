@@ -1,7 +1,9 @@
 //! Races the engine against the usual methods: how many tests each needs to get near the best design,
 //! over many random starts, and where the engine's own stopping rule would have stopped it.
 //!
-//! `cargo run --release -p next-guess --example race -- [starts] [part of a problem's name]`
+//! `cargo run --release -p next-guess --example race -- [starts] [part of a problem's name] [file]`
+//!
+//! With a file, also writes it what a chart of the race needs, as JSON. For one problem at a time.
 
 mod bracket;
 mod problems;
@@ -30,15 +32,16 @@ fn main() {
         .next()
         .map_or(100, |count| count.parse().expect("a number"));
     let only = args.next().unwrap_or_default();
+    let file = args.next();
     for problem in problems()
         .iter()
         .filter(|problem| problem.name.contains(&only))
     {
-        race(problem, starts.div_ceil(problem.fewer));
+        race(problem, starts.div_ceil(problem.fewer), file.as_deref());
     }
 }
 
-fn race(problem: &Problem, starts: u64) {
+fn race(problem: &Problem, starts: u64, file: Option<&str>) {
     // A design tests the same whoever asks, so it's worked out once.
     let known: Mutex<HashMap<Vec<u64>, Outcome>> = Mutex::new(HashMap::new());
     let test = |design: &[f64]| {
@@ -103,6 +106,51 @@ fn race(problem: &Problem, starts: u64) {
         .fold(f64::INFINITY, f64::min);
     let (best, near) = problem.best.unwrap_or((found, 0.01 * found));
     report(problem, starts, &runs, &grids, best, near);
+    if let Some(file) = file {
+        let json = chart(starts, &runs, best, near);
+        std::fs::write(file, json).unwrap_or_else(|error| panic!("{file}: {error}"));
+    }
+}
+
+/// For each method, after each test: how far over the best it typically is, as a share (null while a
+/// typical search has nothing that passes), and the share of searches that are there.
+fn chart(starts: u64, runs: &[Run], best: f64, near: f64) -> String {
+    let methods: Vec<String> = METHODS
+        .iter()
+        .enumerate()
+        .filter_map(|(method, name)| {
+            let runs: Vec<&Run> = runs.iter().filter(|run| run.method == method).collect();
+            if runs.is_empty() {
+                return None;
+            }
+            let after = |test: usize| runs.iter().map(move |run| run.best[test]);
+            let over: Vec<String> = (0..TESTS)
+                .map(|test| {
+                    let typical = quantile(&after(test).collect::<Vec<_>>(), 0.5) / best - 1.0;
+                    if typical.is_finite() {
+                        format!("{typical:.4}")
+                    } else {
+                        "null".to_string()
+                    }
+                })
+                .collect();
+            let found: Vec<String> = (0..TESTS)
+                .map(|test| {
+                    let there = after(test).filter(|&cost| cost <= (best + near) * (1.0 + 1e-9));
+                    format!("{:.2}", there.count() as f64 / runs.len() as f64)
+                })
+                .collect();
+            Some(format!(
+                "\"{name}\":{{\"over\":[{}],\n\"found\":[{}]}}",
+                over.join(","),
+                found.join(",")
+            ))
+        })
+        .collect();
+    format!(
+        "{{\"starts\":{starts},\"best\":{best:.4},\n\"methods\":{{\n{}\n}}}}\n",
+        methods.join(",\n")
+    )
 }
 
 /// Runs a search, noting the best passing cost after each test and when it settled.

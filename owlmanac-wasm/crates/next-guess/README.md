@@ -23,7 +23,7 @@ tests/integration/  whole searches on functions whose best is known
 
 ## The race
 
-`cargo run --release -p next-guess --example race -- [starts] [part of a name]`: tests needed to get within 1% of the best, from many random starts of up to 60 tests (here 600, 100 and 100).
+`cargo run --release -p next-guess --example race -- [starts] [part of a name] [file]` (the file gets what a chart needs, as JSON): tests needed to get within 1% of the best, from many random starts of up to 60 tests (here 600, 100 and 100).
 
 | Problem | Method | Half the starts | 9 in 10 | There within 20 |
 | --- | --- | --- | --- | --- |

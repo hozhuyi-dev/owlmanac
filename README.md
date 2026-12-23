@@ -63,7 +63,8 @@ owlmanac-web/
   src/components/site/        the site's own: PostRow, PostCover, PostMeta, SeriesNav, NextRead,
                               TableOfContents, Haunts (the header's menu), Quiet (drawing + quip + explanation),
                               Resume, ThemeSwitch, Icon
-  src/components/post/        what posts share: Figure (numbered captions), RoofMap (a map of every roof)
+  src/components/post/        what posts share: Figure (numbered captions), ChoiceRow (a few choices side by side),
+                              RoofMap (a map of every roof), RaceChart and FoundTable (how searches compare)
   src/core/site/              build time and browser: posts.ts (series, next read, topics), owl-art.ts (the mark,
                               drawings, quips), url.ts (base-aware links), notebook-headings.ts (a notebook
                               post's contents, read from its export)
@@ -71,7 +72,8 @@ owlmanac-web/
   src/core/duckdb/            browser: duckdb.ts (one database per page, opened by the first query)
   src/core/plot/              browser: use-plot.ts (draw at the container's width), palette.ts (series colours)
   src/core/worker/            browser: lazy-worker.ts (one Comlink worker per page, started by the first call)
-  src/core/roof/              the roofs of "The next best guess" and what they cost, with its own README
+  src/core/roof/              the roofs of "The next best guess", what they cost and the searches for the best one,
+                              with its own README
   src/core/async/             browser: use-task.ts (pending, error, latest call wins)
   src/styles/global.css       theme tokens, prose, charts, covers, drawings
 owlmanac-notebooks/           uv project (marimo pinned); its README holds the notebook conventions
@@ -176,8 +178,8 @@ The redesign is in: the owl mark, the home page as an index with search and topi
 **Planned series: "The next best guess"** (working name), on optimising with few tests: an engineer gives a cost, parameters with limits and any solver, and the engine suggests the best design. Structures are one application, not the subject.
 
 1. *Twenty tries*: the problem; the reader against grid, random and genetic search, and changing one parameter at a time, on a hidden landscape. The score is how few tests it takes to get within 1% of the best. Our engine isn't in it yet. Drafted in `twenty-tries`. The reader sets the price of a joint, which moves the best roof; the roofs and their costs are shared by the series in `core/roof`.
-2. *A surface through a few points*: from a quadratic to a Gaussian process, with its uncertainty. Drafted in `a-surface-through-a-few-points`. Two findings to pick up in part 3: the surface is overconfident (its 95% band holds 80 to 90%), and with spread-out tests its cheapest-looking roof stays over 3% off however many there are.
-3. *Where to look next*: choosing the next test, which completes the engine; the race again with it in.
+2. *A surface through a few points*: from a quadratic to a Gaussian process, with its uncertainty. Drafted in `a-surface-through-a-few-points`. The surface is overconfident (its 95% band holds 80 to 90%), and with spread-out tests its cheapest-looking roof stays over 3% off however many there are.
+3. *Where to look next*: choosing the next test, which completes the engine; the race again with it in, stopping, limits, and two harder problems raced beforehand. Drafted in `where-to-look-next`. Within 20 tests the engine finds the best roof in 97% of searches; the same surface used only for its cheapest guess 52%, or only for its doubt 8%. For part 4: two more numbers (extra depth over the columns, and rise) made the default roof only 0.1% cheaper, so give the haunt a roof where they matter.
 4. *Plugging in a roof* (haunt): a space truss on a four-sided B-spline roof shaped by pins, sized to Eurocode 3 from the CHS catalogue. Member sizes stay inside the solver; the engine sees only shape parameters. Depth is a formula whose unknown letters become parameters.
 5. *Bring your own solver* (haunt): the reader's Python function, run in the browser by Pyodide. It returns a cost, and optionally how much of each limit the design uses (1 is all of it), or None if it failed. Python only, no entering results by hand; the roof is a ready-made example.
 

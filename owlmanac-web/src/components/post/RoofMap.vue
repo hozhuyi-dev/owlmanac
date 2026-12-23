@@ -11,6 +11,8 @@ const props = defineProps<{
   dots: Dot[];
   /** Rings the best roof. */
   best?: Cell;
+  /** Rings the roof about to be tested. */
+  next?: Cell;
   label: string;
   legend: { title: string; items: { colour: string; label: string }[] };
   /** Whether a press picks a roof, not just points at it. */
@@ -130,6 +132,7 @@ function key(event: KeyboardEvent) {
         :class="{ failed: dot.failed, cheapest: dot.cheapest }"
         :style="{ ...place(dot), background: dot.fill }"
       />
+      <span v-if="next" class="next" :style="place(next)" />
       <span v-if="aim && byKey" class="aim" :style="place(aim)" />
     </div>
     <div class="ticks depths" aria-hidden="true">
@@ -226,6 +229,7 @@ function key(event: KeyboardEvent) {
 
 .dot,
 .best,
+.next,
 .aim {
   position: absolute;
   width: 0.75rem;
@@ -270,6 +274,17 @@ function key(event: KeyboardEvent) {
   width: 1.75rem;
   height: 1.75rem;
   border: 1.5px dashed var(--fg);
+}
+
+/* The one about to be tested. */
+.next {
+  z-index: 2;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 1.5px var(--bg),
+    inset 0 0 0 1.5px var(--bg);
 }
 
 .aim {

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
 import { BAYS, DEPTHS, STEEL_PRICE, costAt, jointsIn, steelIn, type Cell } from "@/core/roof/landscape";
-import { METHODS } from "../engine/methods";
+import { RIVALS } from "@/core/roof/race";
 import { TRIES, useGame, type PlayerId } from "../engine/use-game";
 import LandscapeMap from "./LandscapeMap.vue";
 import RoofView from "./RoofView.vue";
 
 const { jointPrice, best, yours, over, error, test, finish, playAgain, testsOf, resultOf, wasTested } = useGame();
 
-const PLAYERS: { id: PlayerId; name: string }[] = [{ id: "you", name: "You" }, ...METHODS];
+const PLAYERS: { id: PlayerId; name: string }[] = [{ id: "you", name: "You" }, ...RIVALS];
 
 const shown = ref<PlayerId>("you");
 const aim = ref<Cell>();

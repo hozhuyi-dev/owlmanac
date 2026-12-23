@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import ChoiceRow from "@/components/post/ChoiceRow.vue";
 import RoofMap from "@/components/post/RoofMap.vue";
 import { useTask } from "@/core/async/use-task";
-import { SERIES } from "@/core/plot/palette";
-import { costColour, costLegend, tint } from "@/core/roof/bands";
+import { costColour, costLegend, doubtColour, doubtLegend } from "@/core/roof/bands";
 import { BAYS, DEPTHS, JOINT_PRICE, bestAt, costAt, everyCell, type Cell } from "@/core/roof/landscape";
 import { surface } from "../engine/client";
-import type { Guess } from "../engine/surface.worker";
-import ChoiceRow from "./ChoiceRow.vue";
 
 // The surface over both numbers: its guess, its doubt, and what the roofs really cost.
 const [FEWEST, MOST, STEP] = [5, 40, 5];
@@ -27,27 +25,17 @@ const look = useTask((tests: number) => surface().picture(tests, MOST, SEED));
 onMounted(() => look.start(count.value));
 watch(count, look.start);
 
-/** Give or take this much, as a share of the guess. */
-const doubtOf = (guess: Guess) => (guess.high - guess.low) / 2 / guess.cost;
-const DOUBTS = [
-  { upTo: 0.02, strength: 6, label: "2%" },
-  { upTo: 0.05, strength: 22, label: "5%" },
-  { upTo: 0.1, strength: 42, label: "10%" },
-  { upTo: 0.2, strength: 64, label: "20%" },
-  { upTo: Infinity, strength: 95, label: "20%+" },
-];
-const doubtColour = (share: number) => tint(DOUBTS.find((band) => share <= band.upTo)!.strength, SERIES[3]);
 const legend = computed(() =>
   view.value === "doubt"
-    ? { title: "Give or take", items: DOUBTS.map(({ strength, label }) => ({ colour: tint(strength, SERIES[3]), label })) }
+    ? { title: "Give or take", items: doubtLegend }
     : { title: "Over the cheapest", items: costLegend },
 );
 
 const fills = computed(() => {
   if (view.value === "real") return real.map((cost) => (cost === undefined ? undefined : costColour(cost, best.cost)));
   return look.result.value?.guesses.map((guess) => {
-    if (view.value === "doubt") return doubtColour(doubtOf(guess));
-    return guess.builds < 0.5 ? undefined : costColour(guess.cost, best.cost);
+    if (view.value === "doubt") return doubtColour(guess);
+    return guess.passes < 0.5 ? undefined : costColour(guess.cost, best.cost);
   });
 });
 

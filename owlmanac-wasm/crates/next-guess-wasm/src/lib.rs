@@ -47,7 +47,8 @@ impl Search {
     }
 }
 
-/// The engine's picture of a landscape, from tests anywhere the caller likes.
+/// The engine: which design to test next, and its picture of the landscape, from tests anywhere the
+/// caller likes.
 #[wasm_bindgen]
 pub struct Engine {
     engine: next_guess::Engine,
@@ -70,19 +71,32 @@ impl Engine {
         self.engine.ask()
     }
 
-    pub fn tell(&mut self, design: &[f64], cost: Option<f64>) {
-        self.engine
-            .tell(design, cost.map_or(Outcome::Failed, Outcome::cost));
+    /// `uses` is how much of each limit the design uses, 1 being all of it; always as many of them.
+    pub fn tell(&mut self, design: &[f64], cost: Option<f64>, uses: Option<Vec<f64>>) {
+        let outcome = cost.map_or(Outcome::Failed, |cost| Outcome::Tested {
+            cost,
+            uses: uses.unwrap_or_default(),
+        });
+        self.engine.tell(design, outcome);
     }
 
-    /// What it thinks of each design (their values one design after another): four numbers each, the
-    /// cost, the low and high it's 95% sure to be between, and the chance it can be built. Empty until
-    /// a test has given a cost.
+    /// Whether more tests are hardly worth it, the design last asked for included.
+    pub fn settled(&self) -> bool {
+        self.engine.settled()
+    }
+
+    /// What it thinks of each design (their values one design after another): five numbers each, the
+    /// cost, the low and high it's 95% sure to be between, the chance it can be built within every
+    /// limit, and what a test there is expected to save (NaN until a design has passed). Empty until a
+    /// test has given a cost.
     pub fn estimates(&mut self, designs: &[f64]) -> Vec<f64> {
         designs
             .chunks_exact(self.dimensions)
             .filter_map(|design| self.engine.estimate(design))
-            .flat_map(|guess| [guess.cost, guess.low, guess.high, guess.passes])
+            .flat_map(|guess| {
+                let gain = guess.gain.unwrap_or(f64::NAN);
+                [guess.cost, guess.low, guess.high, guess.passes, gain]
+            })
             .collect()
     }
 }

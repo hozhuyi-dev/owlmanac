@@ -4,8 +4,8 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useTask } from "@/core/async/use-task";
 import { usePlot } from "@/core/plot/use-plot";
 import { surface } from "../engine/client";
-import { FROM, LINE, TO, realCost } from "../engine/depth";
-import ChoiceRow from "./ChoiceRow.vue";
+import { FROM, LINE, TO, realCost } from "@/core/roof/depth-line";
+import ChoiceRow from "@/components/post/ChoiceRow.vue";
 
 // Random curves that meet the tests: how the surface's doubt comes about.
 const HEIGHT = 300;

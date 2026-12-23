@@ -5,7 +5,8 @@ import { useTask } from "@/core/async/use-task";
 import { SERIES } from "@/core/plot/palette";
 import { usePlot } from "@/core/plot/use-plot";
 import { surface } from "../engine/client";
-import { FROM, LINE, MOST_TESTS, TO, realCost, useDepthTests, type DepthTest } from "../engine/depth";
+import { FROM, LINE, TO, realCost, type DepthTest } from "@/core/roof/depth-line";
+import { MOST_TESTS, useDepthTests } from "../engine/depth";
 import { bowl } from "../engine/quadratic";
 
 // Cost against depth, with a guess drawn through the tests: a quadratic, or our surface and its doubt.

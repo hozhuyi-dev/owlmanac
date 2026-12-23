@@ -1,34 +1,13 @@
 import { expose } from "comlink";
-import init, { Engine, curves } from "@/wasm/next-guess/next_guess_wasm.js";
+import { Engine, curves } from "@/wasm/next-guess/next_guess_wasm.js";
+import { FROM, LINE, TO, type DepthTest } from "@/core/roof/depth-line";
 import { BAYS, DEPTHS, JOINT_PRICE, bestAt, cellOf, costAt, everyCell, type Test } from "@/core/roof/landscape";
-import { FROM, LINE, TO, type DepthTest } from "./depth";
+import { median } from "@/core/roof/race";
+import { ROOF, alongDepth, everyGuess, ready, type Guess } from "@/core/roof/searches";
 import { DISH_TERMS, dish } from "./quadratic";
 
-const ready = init();
-
-const STEP = 0.05;
-const ROOF = [BAYS[0], BAYS.at(-1)!, 1, DEPTHS[0], TO, STEP];
-const everyDesign = Float64Array.from(everyCell.flatMap(({ row, col }) => [BAYS[row], DEPTHS[col]]));
-
-/** What the surface thinks of a design. */
-export type Guess = {
-  cost: number;
-  /** It's meant to be 95% sure the cost is between these. */
-  low: number;
-  high: number;
-  /** The chance that it can be built. */
-  builds: number;
-};
-
-function guesses(flat: Float64Array): Guess[] {
-  return Array.from({ length: flat.length / 4 }, (_, at) => {
-    const [cost, low, high, builds] = flat.subarray(4 * at, 4 * at + 4);
-    return { cost, low, high, builds };
-  });
-}
-
 /** Tests this many spread-out roofs, and gives the surface through them. */
-function spreadOut(engine: InstanceType<typeof Engine>, count: number): Test[] {
+function spreadOut(engine: Engine, count: number): Test[] {
   const tests: Test[] = [];
   while (tests.length < count) {
     const design = engine.ask();
@@ -65,8 +44,6 @@ function quadraticGuesses(tests: Test[]): number[] | undefined {
   return everyCell.map((cell) => release(guess(...at(cell))));
 }
 
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
-
 /** How good each picture is after this many tests, over many sets of them. Shares of the real cost. */
 export type Accuracy = {
   tests: number;
@@ -84,13 +61,7 @@ const api = {
   /** The surface along the depth, at every depth of `LINE`. */
   async along(tests: DepthTest[]): Promise<Guess[]> {
     await ready;
-    const engine = new Engine([FROM, TO, STEP], 1, 1);
-    try {
-      for (const { depth, cost } of tests) engine.tell([depth], cost);
-      return guesses(engine.estimates(Float64Array.from(LINE)));
-    } finally {
-      engine.free();
-    }
+    return alongDepth(tests);
   },
 
   /** Random curves along the depth that meet the tests. `length` is how far a test's word carries, in metres. */
@@ -116,7 +87,7 @@ const api = {
     const engine = new Engine(ROOF, seed, most);
     try {
       const tests = spreadOut(engine, count);
-      return { tests, guesses: guesses(engine.estimates(everyDesign)) };
+      return { tests, guesses: everyGuess(engine) };
     } finally {
       engine.free();
     }
@@ -133,7 +104,7 @@ const api = {
     const each = Array.from({ length: sets }, (_, seed) => {
       const engine = new Engine(ROOF, seed, count);
       const tests = spreadOut(engine, count);
-      const surface = guesses(engine.estimates(everyDesign));
+      const surface = everyGuess(engine);
       engine.free();
       const costs = surface.map((guess) => guess.cost);
       const quadratic = quadraticGuesses(tests);

@@ -2,11 +2,11 @@ import { computed, ref, shallowRef } from "vue";
 import { useTask } from "@/core/async/use-task";
 import { rivals } from "./client";
 import { JOINT_PRICE, bestAt, cheapest, costAt, testsToBest, type Cell, type Test } from "@/core/roof/landscape";
-import { METHODS, type MethodId } from "./methods";
+import { RIVALS, type RivalId } from "@/core/roof/race";
 
 export const TRIES = 20;
 
-export type PlayerId = "you" | MethodId;
+export type PlayerId = "you" | RivalId;
 
 /** The reader's search, and once it's over, everyone else's on the same landscape. */
 export function useGame() {
@@ -19,8 +19,8 @@ export function useGame() {
   const over = ref(false);
 
   const race = useTask(async (seed: number, price: number) => {
-    const runs = await Promise.all(METHODS.map(({ id }) => rivals().run(id, seed, TRIES, price)));
-    return Object.fromEntries(METHODS.map(({ id }, at) => [id, runs[at]])) as Record<MethodId, Test[]>;
+    const runs = await Promise.all(RIVALS.map(({ id }) => rivals().run(id, seed, TRIES, price)));
+    return Object.fromEntries(RIVALS.map(({ id }, at) => [id, runs[at]])) as Record<RivalId, Test[]>;
   });
 
   const wasTested = (cell: Cell) => yours.value.some((test) => test.row === cell.row && test.col === cell.col);
