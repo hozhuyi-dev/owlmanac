@@ -13,6 +13,7 @@ src/
   landscape.rs    surfaces for the cost, each limit and failure, and what a test is worth
   scale.rs        squeezes the dearest costs, so one terrible design doesn't flatten the rest
   gaussian.rs     the surface: a Gaussian process, Matérn 5/2, one length per parameter
+  curves.rs       random landscapes that meet the tests, to show what a surface's doubt means
   minimise.rs     Nelder-Mead, which learns the surface's settings
   improvement.rs  expected improvement, and the chance of passing
   rivals/         random, grid, genetic, and walk (one parameter at a time, as by hand)

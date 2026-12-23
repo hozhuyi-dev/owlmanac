@@ -1,6 +1,6 @@
-import data from "../data/landscape.json";
+import data from "./data/landscape.json";
 
-// Every roof the figures can test, sized beforehand (see README.md). A design is a cell of this map: a
+// Every roof the figures can test, sized beforehand (see README.md here). A design is a cell of this map: a
 // row for its number of bays and a column for its depth.
 
 export const DEPTHS: number[] = data.depths;
@@ -12,13 +12,18 @@ export type Cell = { row: number; col: number };
 export type Test = Cell & { cost?: number };
 
 /** Per kilogram of steel, in any currency: only its ratio to a joint's price moves the best design. */
-const STEEL_PRICE = 4;
-/** What a joint costs in each round. The best design moves with it, so a new round is a new search. */
-export const JOINT_PRICES = [150, 40, 600, 80];
+export const STEEL_PRICE = 4;
+/** What a joint costs, unless a figure lets the reader choose. */
+export const JOINT_PRICE = 150;
 
-export function costAt({ row, col }: Cell, jointPrice: number): number | undefined {
-  const steel = STEEL[row][col];
-  return steel === null ? undefined : steel * STEEL_PRICE + data.nodes[row] * jointPrice;
+/** In kilograms, the beams that carry the roofing included. Undefined if the roof can't be built. */
+export const steelIn = ({ row, col }: Cell): number | undefined => STEEL[row][col] ?? undefined;
+
+export const jointsIn = ({ row }: Cell): number => data.nodes[row];
+
+export function costAt(cell: Cell, jointPrice: number): number | undefined {
+  const steel = steelIn(cell);
+  return steel === undefined ? undefined : steel * STEEL_PRICE + jointsIn(cell) * jointPrice;
 }
 
 /** The design nearest to this many bays and this deep. */

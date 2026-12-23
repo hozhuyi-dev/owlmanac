@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
-import { BAYS, DEPTHS, costAt, type Cell } from "../engine/landscape";
+import { BAYS, DEPTHS, STEEL_PRICE, costAt, jointsIn, steelIn, type Cell } from "@/core/roof/landscape";
 import { METHODS } from "../engine/methods";
 import { TRIES, useGame, type PlayerId } from "../engine/use-game";
 import LandscapeMap from "./LandscapeMap.vue";
@@ -46,14 +46,23 @@ const count = (value: number) => Math.round(value).toLocaleString("en-GB");
 const size = ({ row, col }: Cell) => `${BAYS[row]} bays, ${DEPTHS[col].toFixed(2)} m deep`;
 const share = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-// A cost is only told for a roof that has been tested, until the landscape is out.
+// What a roof costs, and why. Its joints can be counted by looking; its steel takes a test, so that's
+// only told for a roof that has been tested, until the landscape is out.
+const told = computed(() => over.value || wasTested(drawn.value));
+const cost = computed(() => (told.value ? costAt(drawn.value, jointPrice.value) : undefined));
+const bill = computed(() => {
+  const steel = told.value ? steelIn(drawn.value) : undefined;
+  const joints = jointsIn(drawn.value);
+  return [
+    { name: "Steel", amount: steel === undefined ? "? kg" : `${count(steel)} kg`, price: STEEL_PRICE, cost: steel && steel * STEEL_PRICE },
+    { name: "Joints", amount: count(joints), price: jointPrice.value, cost: joints * jointPrice.value },
+  ];
+});
+
 const readout = computed(() => {
-  const cell = drawn.value;
-  if (!over.value && !wasTested(cell)) return size(cell);
-  const cost = costAt(cell, jointPrice.value);
-  if (cost === undefined) return `${size(cell)}: can't be built`;
-  // One or the other: both don't fit on a line on a small phone.
-  return `${size(cell)}: ${over.value ? `${share(cost / best.value.cost - 1)} over` : `costs ${count(cost)}`}`;
+  if (!told.value) return size(drawn.value);
+  if (cost.value === undefined) return `${size(drawn.value)}: can't be built`;
+  return over.value ? `${size(drawn.value)}: ${share(cost.value / best.value.cost - 1)} over` : size(drawn.value);
 });
 
 const lowest = computed(() => Math.min(...yours.value.map((one) => one.cost ?? Infinity)));
@@ -78,8 +87,26 @@ const rows = computed(() => PLAYERS.map((player) => ({ ...player, result: result
 
 <template>
   <div class="game">
+    <label class="price">
+      <span>A joint costs {{ jointPrice }}</span>
+      <input v-model.number="jointPrice" type="range" min="10" max="600" step="10" :disabled="yours.length > 0" />
+    </label>
     <RoofView :row="drawn.row" :depth="DEPTHS[drawn.col]" />
     <p class="readout">{{ readout }}</p>
+    <table class="bill">
+      <tbody>
+        <tr v-for="line in bill" :key="line.name">
+          <th scope="row">{{ line.name }}</th>
+          <td class="number">{{ line.amount }}</td>
+          <td class="number">× {{ line.price }}</td>
+          <td class="number">{{ line.cost === undefined ? "?" : count(line.cost) }}</td>
+        </tr>
+        <tr class="total">
+          <th scope="row" colspan="3">Cost</th>
+          <td class="number">{{ cost === undefined ? "?" : count(cost) }}</td>
+        </tr>
+      </tbody>
+    </table>
     <LandscapeMap
       :tests="tests"
       :joint-price="jointPrice"
@@ -91,10 +118,9 @@ const rows = computed(() => PLAYERS.map((player) => ({ ...player, result: result
     <div class="chart-controls">
       <button v-if="!over" type="button" :disabled="!yours.length" @click="finish">Stop and show the map</button>
       <button v-else type="button" @click="again">Play again</button>
-      <span class="price">A joint costs as much as {{ jointPrice / 4 }} kg of steel.</span>
     </div>
     <p class="figure-status" :class="{ failed: error }" role="status">{{ status }}</p>
-    <table>
+    <table class="results">
       <colgroup>
         <col class="who" />
         <col class="over" />
@@ -126,7 +152,7 @@ const rows = computed(() => PLAYERS.map((player) => ({ ...player, result: result
 
 <style scoped>
 .readout {
-  margin: 0.25rem 0 0.75rem;
+  margin: 0.25rem 0;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -142,17 +168,65 @@ const rows = computed(() => PLAYERS.map((player) => ({ ...player, result: result
 }
 
 .price {
-  color: var(--muted);
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* As wide as its longest, so the slider never moves under the thumb. */
+.price span {
+  min-width: 8rem;
+}
+
+.price input {
+  flex: 1;
+  min-width: 0;
+  height: 2.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.bill {
+  max-width: 24rem;
+  margin: 0 auto 0.75rem;
+}
+
+.bill th {
+  width: 20%;
+  font-weight: 400;
+}
+
+/* The heaviest roof's steel fits on a line at 320px. */
+.bill td {
+  white-space: nowrap;
+}
+
+.bill td:nth-child(2) {
+  width: 32%;
+}
+
+.bill th,
+.bill td {
+  padding-block: 0.2rem;
+}
+
+.bill .total th,
+.bill .total td {
+  border-bottom: 0;
+  font-weight: 600;
 }
 
 /* Room for two lines on a phone, so a longer message never moves the table. */
 .figure-status {
-  min-height: 3em;
+  min-height: 2lh;
 }
 
 @media (min-width: 40rem) {
   .figure-status {
-    min-height: 1.5em;
+    min-height: 1lh;
   }
 }
 
@@ -190,7 +264,7 @@ thead th {
   text-align: right;
 }
 
-tbody button {
+.results button {
   width: 100%;
   min-height: 2.5rem;
   padding: 0;
@@ -206,13 +280,13 @@ tbody button {
   cursor: pointer;
 }
 
-tbody button:disabled {
+.results button:disabled {
   color: var(--muted);
   text-decoration-color: transparent;
   cursor: default;
 }
 
-tbody .current {
+.results .current {
   background: var(--surface);
 }
 </style>

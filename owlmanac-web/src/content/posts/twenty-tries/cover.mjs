@@ -1,5 +1,5 @@
 // The cover (npm run covers): twenty of the roofs the reader could try. It must not give the game away,
-// so it doesn't say what they cost, and none is near the best in any round.
+// so it doesn't say what they cost, and none is near the best at any price of a joint.
 import fs from "node:fs";
 import { ACCENT, FG, HEIGHT, WIDTH, random, svg } from "../../../../scripts/cover-kit.mjs";
 
@@ -9,23 +9,23 @@ const MARGIN = 40;
 const SCALE = 5.6;
 const GROUND = -7.5;
 const [TURN, TILT] = [-0.5, (14 * Math.PI) / 180];
-/** As in engine/landscape.ts. */
+/** As in core/roof/landscape.ts, and the prices the reader can set a joint to. */
 const STEEL_PRICE = 4;
-const JOINT_PRICES = [150, 40, 600, 80];
+const JOINT_PRICES = Array.from({ length: 60 }, (_, at) => 10 * (at + 1));
 /** A roof this close to the best, as a share of its cost, would be a hint. */
 const HINT = 0.05;
 
-const read = (name) => JSON.parse(fs.readFileSync(new URL(`./data/${name}.json`, import.meta.url), "utf8"));
+const read = (name) => JSON.parse(fs.readFileSync(new URL(`../../../core/roof/data/${name}.json`, import.meta.url), "utf8"));
 
 export default async function cover() {
   const { depths, nodes, steel } = read("landscape");
   const trusses = read("trusses");
 
-  const rounds = JOINT_PRICES.map((price) => {
+  const prices = JOINT_PRICES.map((price) => {
     const costs = steel.map((row, at) => row.map((kg) => (kg === null ? Infinity : kg * STEEL_PRICE + nodes[at] * price)));
     return { costs, best: Math.min(...costs.flat()) };
   });
-  const hidden = (row, col) => rounds.every(({ costs, best }) => costs[row][col] > best * (1 + HINT) && costs[row][col] < Infinity);
+  const hidden = (row, col) => prices.every(({ costs, best }) => costs[row][col] > best * (1 + HINT) && costs[row][col] < Infinity);
 
   const next = random(11);
   const picked = [];

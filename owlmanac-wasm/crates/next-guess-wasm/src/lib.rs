@@ -1,7 +1,9 @@
 //! next-guess for JavaScript. Each method converts its arguments, calls `next-guess`, and converts the
 //! answer; anything more belongs in that crate.
 
-use next_guess::{Genetic, Grid, Outcome, Parameter, Random, Space, Walk};
+use next_guess::{
+    Expectation, Genetic, Grid, Outcome, Parameter, Random, Search as _, Space, Walk,
+};
 use wasm_bindgen::prelude::*;
 
 /// A search, one test at a time.
@@ -43,6 +45,78 @@ impl Search {
         self.search
             .tell(design, cost.map_or(Outcome::Failed, Outcome::cost));
     }
+}
+
+/// The engine's picture of a landscape, from tests anywhere the caller likes.
+#[wasm_bindgen]
+pub struct Engine {
+    engine: next_guess::Engine,
+    dimensions: usize,
+}
+
+#[wasm_bindgen]
+impl Engine {
+    /// `parameters` as for `Search`. The first `start` designs it asks for are spread out.
+    #[wasm_bindgen(constructor)]
+    pub fn new(parameters: &[f64], seed: u32, start: usize) -> Result<Engine, JsError> {
+        let space = space(parameters)?;
+        Ok(Engine {
+            dimensions: space.dimensions(),
+            engine: next_guess::Engine::starting_with(space, seed.into(), start),
+        })
+    }
+
+    pub fn ask(&mut self) -> Option<Vec<f64>> {
+        self.engine.ask()
+    }
+
+    pub fn tell(&mut self, design: &[f64], cost: Option<f64>) {
+        self.engine
+            .tell(design, cost.map_or(Outcome::Failed, Outcome::cost));
+    }
+
+    /// What it thinks of each design (their values one design after another): four numbers each, the
+    /// cost, the low and high it's 95% sure to be between, and the chance it can be built. Empty until
+    /// a test has given a cost.
+    pub fn estimates(&mut self, designs: &[f64]) -> Vec<f64> {
+        designs
+            .chunks_exact(self.dimensions)
+            .filter_map(|design| self.engine.estimate(design))
+            .flat_map(|guess| [guess.cost, guess.low, guess.high, guess.passes])
+            .collect()
+    }
+}
+
+/// Random curves along one parameter, from 0 to 1, that meet the tests: `count` of them, `asked.len()`
+/// heights each, one curve after another.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn curves(
+    mean: f64,
+    spread: f64,
+    length: f64,
+    tests: &[f64],
+    values: &[f64],
+    asked: &[f64],
+    count: usize,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    let expected = Expectation {
+        mean,
+        spread,
+        lengths: vec![length],
+    };
+    let points = |along: &[f64]| along.iter().map(|&x| vec![x]).collect::<Vec<_>>();
+    next_guess::curves(
+        &expected,
+        &points(tests),
+        values,
+        &points(asked),
+        count,
+        seed.into(),
+    )
+    .map(|curves| curves.concat())
+    .ok_or_else(|| JsError::new("two tests are in the same place"))
 }
 
 fn space(parameters: &[f64]) -> Result<Space, JsError> {

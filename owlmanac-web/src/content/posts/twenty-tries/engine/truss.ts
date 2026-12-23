@@ -1,7 +1,7 @@
-import data from "../data/trusses.json";
-import { DEPTHS } from "./landscape";
+import data from "@/core/roof/data/trusses.json";
+import { DEPTHS } from "@/core/roof/landscape";
 
-// The trusses the solver analysed, node for node (see README.md), to draw rather than to calculate.
+// The trusses the solver analysed, node for node (see core/roof), to draw rather than to calculate.
 
 export type Point = [x: number, y: number, z: number];
 

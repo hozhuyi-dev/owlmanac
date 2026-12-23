@@ -4,7 +4,7 @@ import { computed, onMounted, ref, shallowRef } from "vue";
 import { SERIES } from "@/core/plot/palette";
 import { usePlot } from "@/core/plot/use-plot";
 import { rivals } from "../engine/client";
-import { JOINT_PRICES } from "../engine/landscape";
+import { JOINT_PRICE } from "@/core/roof/landscape";
 import { METHODS, type MethodId } from "../engine/methods";
 import type { Typical } from "../engine/rivals.worker";
 
@@ -20,7 +20,7 @@ const failed = ref(false);
 
 onMounted(async () => {
   try {
-    const each = await Promise.all(METHODS.map(({ id }) => rivals().typical(id, STARTS, TESTS, JOINT_PRICES[0])));
+    const each = await Promise.all(METHODS.map(({ id }) => rivals().typical(id, STARTS, TESTS, JOINT_PRICE)));
     points.value = each.flat();
   } catch {
     failed.value = true;

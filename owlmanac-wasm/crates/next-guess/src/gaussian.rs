@@ -109,6 +109,11 @@ impl Gaussian {
         self.log_likelihood
     }
 
+    /// What it expects far from any test: the mean, and the standard deviation around it.
+    pub fn expected(&self) -> (f64, f64) {
+        (self.mean, self.variance.sqrt())
+    }
+
     /// The surface's height at a point, and the standard deviation of the doubt about it.
     pub fn at(&self, point: &[f64]) -> (f64, f64) {
         let near: Vec<f64> = self
@@ -125,7 +130,7 @@ impl Gaussian {
 
 /// How alike two designs' costs are expected to be, from 1 at the same point down to 0: the Matérn
 /// 5/2 kernel, smooth but not unnaturally so.
-fn alike(a: &[f64], b: &[f64], lengths: &[f64]) -> f64 {
+pub fn alike(a: &[f64], b: &[f64], lengths: &[f64]) -> f64 {
     let mut squared = 0.0;
     for ((a, b), length) in a.iter().zip(b).zip(lengths) {
         let apart = (a - b) / length;

@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from "vue";
 import { useTask } from "@/core/async/use-task";
 import { rivals } from "./client";
-import { JOINT_PRICES, bestAt, cheapest, costAt, testsToBest, type Cell, type Test } from "./landscape";
+import { JOINT_PRICE, bestAt, cheapest, costAt, testsToBest, type Cell, type Test } from "@/core/roof/landscape";
 import { METHODS, type MethodId } from "./methods";
 
 export const TRIES = 20;
@@ -11,7 +11,8 @@ export type PlayerId = "you" | MethodId;
 /** The reader's search, and once it's over, everyone else's on the same landscape. */
 export function useGame() {
   const round = ref(0);
-  const jointPrice = computed(() => JOINT_PRICES[round.value % JOINT_PRICES.length]);
+  /** The reader's to choose, until their first try. */
+  const jointPrice = ref(JOINT_PRICE);
   const best = computed(() => bestAt(jointPrice.value));
 
   const yours = shallowRef<Test[]>([]);

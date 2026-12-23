@@ -34,6 +34,13 @@ impl Cholesky {
         &self.rows[start..=start + row]
     }
 
+    /// L x. With independent random numbers for `x`, that's a random draw with this covariance.
+    pub fn times(&self, x: &[f64]) -> Vec<f64> {
+        (0..self.size)
+            .map(|row| dot(self.row(row), &x[..=row]))
+            .collect()
+    }
+
     /// Solves L x = b, the first half of a solve.
     pub fn half_solve(&self, mut b: Vec<f64>) -> Vec<f64> {
         for row in 0..self.size {

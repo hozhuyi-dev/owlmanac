@@ -1,0 +1,8 @@
+# The roof
+
+What every roof of the series "The next best guess" costs: 40 × 30 m, by its number of bays and its depth. Worked out beforehand by `space-truss`, with one command that writes both files:
+
+`cd owlmanac-wasm && cargo run --release -p space-truss --bin landscape -- ../owlmanac-web/src/core/roof/data`
+
+- `data/landscape.json` holds steel and joints, not costs: `landscape.ts` sets the prices, so a figure (or its reader) can move the best roof by changing what a joint costs.
+- `data/trusses.json` holds the solver's own nodes and members, to draw any of the roofs.

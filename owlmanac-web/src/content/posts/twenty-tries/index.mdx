@@ -28,13 +28,19 @@ First, though, it's worth seeing why the obvious ways of searching aren't enough
 
 Here's a roof, 40 by 30 metres, gently domed and standing on six columns. It's a space truss: two layers of steel tubes joined by diagonals. Two numbers set its shape. One is how many bays the long side is divided into, and the other is how deep the truss is.
 
-Neither has an obvious best. A deeper truss carries its load with smaller forces, but its diagonals get longer, and long tubes buckle easily, so they have to be thicker. Fewer bays means fewer joints to make, but longer tubes again, and heavier beams to carry the roofing between them.
+What makes one roof better than another? Here, only what it costs, and that's two things added up:
+
+> **cost** = kilograms of steel × what a kilogram costs + number of joints × what a joint costs
+
+That's the *objective function*, the one number to get as low as it will go. A kilogram of steel costs 4, in whatever currency you like, and a joint costs 150 until you change it. Only how they compare matters: with dear joints, the best roof has fewer, longer tubes.
+
+So neither number has an obvious best. A deeper truss carries its load with smaller forces, but its diagonals get longer, and long tubes buckle easily, so they have to be thicker. Fewer bays means fewer joints to make, but longer tubes again, and heavier beams to carry the roofing between them.
 
 Testing a shape means going round the whole loop: lay out the truss, analyse it, pick a tube for every member that passes Eurocode 3, the European code for steel, and add up the cost of the steel and the joints. What happens inside doesn't matter yet. Treat it as a sealed box: two numbers go in, one cost comes out. A later post opens it.
 
-You have twenty tries. Tap the map to test a roof, and find the cheapest one you can. A stronger colour is a cheaper roof, compared with the others you've tested. When you're done, the map shows what every roof costs, and how four other ways of searching did with twenty tries of their own. Tap a name to watch it search.
+You have twenty tries. Set what a joint costs, then tap the map to test a roof, and find the cheapest one you can. Under the roof is its bill: you can count its joints by looking, but how much steel it needs takes a test. A stronger colour is a cheaper roof, compared with the others you've tested. When you're done, the map shows what every roof costs, and how four other ways of searching did with twenty tries of their own. Tap a name to watch it search.
 
-<Figure caption="Twenty tries to find the cheapest roof. Every try is a whole truss, analysed and sized; drag the roof to turn it. Play again for a new price per joint, which moves the best roof.">
+<Figure caption="Twenty tries to find the cheapest roof. Every try is a whole truss, analysed and sized; drag the roof to turn it. The price of a joint is yours to set until your first try, and it can move the best roof.">
   <TwentyTries client:visible />
 </Figure>
 
@@ -50,7 +56,7 @@ I can only show you the whole map because this roof is small and its solver is f
 
 **One at a time** is the loop from the start of this post, run by hand. Change one number. If that helped, keep going the same way. If not, try the other way, then the other number, then smaller steps.
 
-One game is mostly luck, so here are 200 of each. The dashed line is 1% over the best, which I'll count as finding it.
+One game is mostly luck, so here are 200 of each, with a joint at 150. The dashed line is 1% over the best, which I'll count as finding it.
 
 <Figure caption="How far over the cheapest roof each method typically is (the median of 200 random starts) after each number of tests. A grid has no luck in it, only a size, so its line is a different grid at each point.">
   <TypicalRuns client:visible />

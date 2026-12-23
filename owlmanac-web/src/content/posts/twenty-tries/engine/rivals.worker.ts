@@ -1,6 +1,6 @@
 import { expose } from "comlink";
-import init, { Search } from "../wasm/next_guess_wasm.js";
-import { BAYS, DEPTHS, NEAR, bestAt, cellOf, costAt, type Test } from "./landscape";
+import init, { Search } from "@/wasm/next-guess/next_guess_wasm.js";
+import { BAYS, DEPTHS, NEAR, bestAt, cellOf, costAt, type Test } from "@/core/roof/landscape";
 import type { MethodId } from "./methods";
 
 const ready = init();

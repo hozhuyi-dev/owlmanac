@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod cholesky;
+mod curves;
 mod engine;
 mod gaussian;
 mod improvement;
@@ -17,6 +18,7 @@ mod scale;
 mod space;
 mod spread;
 
+pub use curves::{Expectation, curves};
 pub use engine::Engine;
 pub use gaussian::{Gaussian, Settings};
 pub use landscape::Estimate;
