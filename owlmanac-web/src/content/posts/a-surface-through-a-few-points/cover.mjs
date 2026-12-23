@@ -1,4 +1,4 @@
-// The cover (npm run covers): random curves that all meet the same five tests, as in the second figure.
+// The cover (npm run covers): random curves that all meet the same five tests, as in the third figure.
 // The tests are made up, so the cover says nothing about the roof.
 import fs from "node:fs";
 import { BG, FG, HEIGHT, INK, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";

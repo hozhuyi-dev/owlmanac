@@ -1,6 +1,6 @@
 ---
 title: "A Surface Through a Few Points"
-description: "After a handful of tests, what do all the designs you haven't tested cost? How to draw a good guess through a few points, and how to know where not to trust it."
+description: "After a handful of tests, what do all the designs you haven't tested cost? From a simple quadratic to a Gaussian process, which also knows where not to trust itself."
 pubDate: 2026-12-23T09:00:00Z
 cover: ./cover.png
 coverAlt: "Dozens of thin curves fanning out between five white points and pinching together at each one"
@@ -14,6 +14,7 @@ import Figure from "@/components/post/Figure.astro";
 import DepthChart from "./figures/DepthChart.vue";
 import GuessMap from "./figures/GuessMap.vue";
 import HowGood from "./figures/HowGood.vue";
+import NearestTests from "./figures/NearestTests.vue";
 import PossibleCurves from "./figures/PossibleCurves.vue";
 
 ## The picture in your head
@@ -22,11 +23,11 @@ In [Twenty Tries](../twenty-tries/) you looked for the cheapest roof without see
 
 That feeling is really two guesses about every roof you haven't tested. One is what it costs. The other is how sure you are. This post gets a computer to make both, from nothing but the tests.
 
-Start with one number instead of two. Keep the roof at 7 bays, and choose only how deep it is. Five depths have been tested. What happens in between?
+Start with one number instead of two. Keep the roof at 7 bays, and choose only how deep it is. Five depths have been tested. What would the ones in between cost?
 
-## Bend a bowl through it
+## First try: a quadratic
 
-The classic answer is to draw the simplest curve that has a lowest point, a quadratic. You find the bowl that passes as close as possible to all the tests at once, and read off its bottom. George Box and K. B. Wilson described this in 1951, to help chemical plants find their best temperatures and pressures. It's called [response surface methodology](https://en.wikipedia.org/wiki/Response_surface_methodology), and it's still widely used.
+The classic answer is to pick a simple shape and fit it to the tests. The simplest curve with a lowest point is a quadratic: with one number to choose it's a parabola, a bowl. You find the bowl that passes as close as possible to all the tests at once, and read off its bottom. George Box and K. B. Wilson described this in 1951, to help chemical plants find their best temperatures and pressures. It's called [response surface methodology](https://en.wikipedia.org/wiki/Response_surface_methodology), and it's still widely used.
 
 <Figure caption="A quadratic through tests of a 7-bay roof. Tap the chart to test another depth.">
   <DepthChart guess="quadratic" client:visible />
@@ -36,44 +37,72 @@ Five tests in, the bowl promises a roof for 83,900. There isn't one. The depth i
 
 Now tap a few more depths, and show the real costs. The bowl shuffles about, but it's still a bowl. The real curve drops steeply, then runs along a long, shallow valley, and no bowl has that shape. A quadratic has only three numbers to adjust, so after the first few tests, more of them hardly help.
 
-It also never says "I don't know". The line is as thick where you've tested as where you haven't.
+So it has two problems. We chose its shape before seeing a single cost, and now it's stuck with it. And it never says "I don't know": the line is as thick where you've tested as where you haven't. Let's fix them one at a time.
 
-## Every curve it could be
+## Second try: look at the nearest tests
 
-Here's another way to think about it. Don't pick a shape. Only assume that roofs that are nearly the same cost nearly the same.
+Forget about shapes, and guess the way you would by hand. What does a roof 3.60 m deep cost? You'd look at the tests on either side, at 3.25 m and 4 m, and say something in between. You'd hardly glance at the one at 1 m.
 
-That rules out surprisingly little. The figure below draws forty random curves that keep to it, before any tests. Then drag the slider to add tests one at a time, and keep only curves that pass through them.
+That's common sense, and all it assumes is that **roofs that are nearly the same cost nearly the same**. So a test tells you a lot about the depths right beside it, and less and less about depths further away.
+
+The figure below puts a number on that. Pick a depth, and the lower chart shows how much a test at any other depth would tell us about it. At 100% the two have to cost the same, and at 0% one says nothing about the other. The ring in the upper chart is the guess that comes out, from all five tests at once.
+
+<Figure caption="One depth, guessed from the five tests (dots). The higher a test stands in the lower chart, the more it tells us.">
+  <NearestTests client:visible />
+</Figure>
+
+Drag the slider, and the hump moves along with the depth you're asking about, so other tests take over. It isn't a plain average, though. At 2.10 m the guess is lower than the tests on both sides. The cost has been falling steeply up to there, and a smooth curve can't stop dead.
+
+How wide should the hump be? That depends on how fast the cost can change. If a few centimetres can make a big difference, only a test right next door is any use, and the hump is narrow. If the cost changes slowly, even a test far away tells you something, and the hump is wide. Where no test says much, the guess drifts back to what a roof typically costs. Leave it on medium for now. Later on, we'll get it from the tests.
+
+Do this for every depth, one after another, and the guesses join up into a curve. Nobody chose its shape, so that's the first problem fixed.
+
+## How sure is it?
+
+The second problem is still there, because one curve can't say how sure it is. Between two tests the cost could rise a little, or dip, or stay flat. All of those agree with the tests.
+
+So don't draw one curve, draw lots. Here are forty random ones, before any tests. Drag the slider to add tests one at a time, and keep only curves that pass through them.
 
 <Figure caption="Forty curves drawn at random, all of which meet the tests. Where they agree, we know the cost. Where they fan out, we don't.">
   <PossibleCurves client:visible />
 </Figure>
 
-Next to a test, all the curves agree. In a gap, they spread out. So the middle of the bunch is a good guess, and its width measures the doubt. Both come from the same assumption.
+Next to a test, all the curves agree. In a gap, they spread out. So the width of the bunch is the doubt, and we have it at every depth.
 
-The buttons change how far a test's word carries: how different two depths can be before one says little about the other. If it only carries near, the curves wiggle, and the doubt comes back as soon as you leave a test. If it carries far, they're smooth and sure of themselves, perhaps too sure.
+The middle of the bunch isn't new. With all five tests in, it's the guess from the last figure: draw enough of these curves, take their average, and that's what you get.
 
-You don't have to draw any curves to use this. If they're random in the right way, there's a formula for their middle and their spread at every point. That's a *Gaussian process*. Mining got there first. In 1951, the same year as Box and Wilson, Danie Krige was working out how much gold lay between a few boreholes in South Africa. Georges Matheron later turned his method into a theory, which is called [kriging](https://en.wikipedia.org/wiki/Kriging) after him.
+The buttons do what they did before. When the cost can change fast, the curves wiggle, and the doubt comes back as soon as you leave a test. When it changes slowly, they're smooth and sure of themselves, perhaps too sure.
 
-## The same tests again
+## Its name is a Gaussian process
+
+A guess at every depth, and a doubt to go with it, both worked out from the tests: that's a **Gaussian process**.
+
+The name comes from the bell curve, which is also called a Gaussian. Look at any one depth in the last figure. Most of the curves pass near the middle of the bunch, and fewer and fewer pass further out, so their costs pile up in the shape of a bell. Bells are easy to do sums with, and there's a formula for the middle and the width at every depth. You never have to draw the curves.
+
+Mining got there first. In 1951, the same year as Box and Wilson, Danie Krige was working out how much gold lay between a few boreholes in South Africa. Georges Matheron later turned his method into a theory, and called it [kriging](https://en.wikipedia.org/wiki/Kriging) after him. You'll see both names for much the same thing.
 
 Here it is with the tests from the first figure, yours included.
 
-<Figure caption="Our surface through the same tests. The band is where it's 95% sure the cost is. Tap to test another depth.">
+<Figure caption="A Gaussian process through the same tests. The band is where it's 95% sure the cost is. Tap to test another depth.">
   <DepthChart guess="surface" client:visible />
 </Figure>
 
 It runs through its tests, or close by them, and it follows the valley instead of cutting across it. The band is thin where there are tests nearby, and wide where there's little to go on.
 
-Now show the real costs. On the left it's wrong: the cost drops much faster than five tests could suggest, right out of the band. Tap at about 1.35 m, in the middle of that drop. The surface bends to meet the news, and the band gets *wider*, everywhere. It has just learnt that this landscape holds more surprises than it thought.
+Now show the real costs. On the left it's wrong: the cost drops much faster than five tests could suggest, right out of the band. Tap at about 1.35 m, in the middle of that drop. The curve bends to meet the news, and the band gets *wider*, everywhere. It has just learnt that this landscape holds more surprises than it thought.
 
-Nobody told it how far a test's word carries. It works that out from the tests, by trying different distances and keeping the one that makes the costs it saw least surprising. It learns two other things the same way:
+## What it works out for itself
 
-- **A distance for each number.** One more bay and 5 cm more depth aren't the same size of step. If a number hardly matters, its tests carry a long way, and the surface learns to ignore it.
-- **How bumpy the costs are.** Tubes come in fixed sizes, so a slightly deeper roof can cost a little more or less for no good reason. The surface may miss a test by that much, instead of wriggling to meet every bump.
+There were no fast, medium and slow buttons this time. The Gaussian process sets that from the tests: it tries different speeds, and keeps the one that makes the costs it saw least surprising. If you read more about it, this setting is called the *length scale*.
+
+It learns two other things the same way:
+
+- **A speed for each number.** One more bay and 5 cm more depth aren't the same size of step. If the cost hardly changes with a number, a test tells you about roofs a long way off along it, and the number gets ignored.
+- **How bumpy the costs are.** Tubes come in fixed sizes, so a slightly deeper roof can cost a little more or less for no good reason. The curve may miss a test by that much, instead of wriggling to meet every bump.
 
 ## Back to two numbers
 
-Nothing changes with two numbers, except that the curve becomes a surface. Here are the depth and the bays together, the same map as last time, with spread-out tests. Switch between what the surface guesses, how much it doubts, and what the roofs really cost.
+With two numbers it works the same way. "Nearby" now means a similar depth *and* a similar number of bays, and the curve becomes a surface. Here are the depth and the bays together, the same map as last time, with spread-out tests. Switch between what the surface guesses, how much it doubts, and what the roofs really cost.
 
 <Figure caption="Guesses for all 949 roofs from a few tests, with a joint at 150. A cross is a roof that couldn't be built.">
   <GuessMap client:visible />
@@ -83,15 +112,15 @@ With 5 tests it's a smudge. By 20 it has found the valley, and the doubt has dra
 
 ## How good is it?
 
-One set of tests could be lucky, so here are 60 sets of each size. For each I compared the guess for every roof with what it really costs. To be fair to the quadratic, I gave it the same help our surface gets: the dearest costs are squeezed together first, so that one terrible roof doesn't bend everything else.
+One set of tests could be lucky, so here are 60 sets of each size. For each I compared the guess for every roof with what it really costs. To be fair to the quadratic, I gave it the same help the Gaussian process gets: the dearest costs are squeezed together first, so that one terrible roof doesn't bend everything else.
 
-<Figure caption="How far off a typical guess is, for a quadratic and for our surface, after each number of spread-out tests. A pick is the roof that looks cheapest.">
+<Figure caption="How far off a typical guess is, for a quadratic and for a Gaussian process, after each number of spread-out tests. A pick is the roof that looks cheapest.">
   <HowGood client:visible />
 </Figure>
 
-The quadratic is about 7% off after 10 tests, and still about 7% off after 40. It has run out of things to adjust. Our surface goes from about 6% to about 2%.
+The quadratic is about 7% off after 10 tests, and still about 7% off after 40. It has run out of things to adjust. The Gaussian process goes from about 6% to about 2%.
 
-The table has two warnings, though.
+The table has two warnings about it, though.
 
 First, it's too sure of itself. When it says 95%, the real cost is inside the band only 80 to 90% of the time. You saw why on the first drop: it learns what the landscape is like from a few tests, then treats what it learnt as certain, until a surprise says otherwise. So take the band as a good sign of where it knows less, not as a promise.
 

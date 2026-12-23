@@ -64,7 +64,7 @@ const api = {
     return alongDepth(tests);
   },
 
-  /** Random curves along the depth that meet the tests. `length` is how far a test's word carries, in metres. */
+  /** Random curves along the depth that meet the tests. `length` is how fast the cost can change (`SPEEDS`). */
   async curves(tests: DepthTest[], mean: number, spread: number, length: number, count: number): Promise<number[][]> {
     await ready;
     const scale = (depth: number) => (depth - FROM) / (TO - FROM);

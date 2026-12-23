@@ -9,14 +9,14 @@ import { FROM, LINE, TO, realCost, type DepthTest } from "@/core/roof/depth-line
 import { MOST_TESTS, useDepthTests } from "../engine/depth";
 import { bowl } from "../engine/quadratic";
 
-// Cost against depth, with a guess drawn through the tests: a quadratic, or our surface and its doubt.
+// Cost against depth, with a guess drawn through the tests: a quadratic, or a Gaussian process and its doubt.
 const props = defineProps<{ guess: "quadratic" | "surface" }>();
 
 const HEIGHT = 300;
 const MARGIN = { left: 44, right: 14 };
 const COSTS = [75_000, 125_000];
 const isSurface = props.guess === "surface";
-const name = isSurface ? "Our guess" : "Quadratic";
+const name = isSurface ? "Gaussian process" : "Quadratic";
 const colour = isSurface ? "var(--accent)" : SERIES[1];
 
 const { tests, full, untouched, test, startAgain } = useDepthTests();

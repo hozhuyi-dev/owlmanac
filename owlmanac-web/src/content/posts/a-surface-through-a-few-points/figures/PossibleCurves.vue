@@ -6,20 +6,14 @@ import { usePlot } from "@/core/plot/use-plot";
 import { surface } from "../engine/client";
 import { FROM, LINE, TO, realCost } from "@/core/roof/depth-line";
 import ChoiceRow from "@/components/post/ChoiceRow.vue";
+import { MEAN, SPEEDS, SPREAD } from "../engine/nearby";
 
 // Random curves that meet the tests: how the surface's doubt comes about.
 const HEIGHT = 300;
 const COSTS = [65_000, 125_000];
 const COUNT = 40;
-/** What's expected before any test: about this much, give or take. */
-const [MEAN, SPREAD] = [94_000, 10_000];
 /** In this order, each test lands where the curves most disagree. */
 const TESTS = [2.5, 1, 4, 1.75, 3.25].map((depth) => ({ depth, cost: realCost(depth) }));
-const LENGTHS = [
-  { value: 0.25, name: "Near" },
-  { value: 1, name: "Middling" },
-  { value: 3, name: "Far" },
-];
 
 const known = ref(0);
 const length = ref(1);
@@ -72,9 +66,9 @@ usePlot(
       <span>Tests: {{ known }}</span>
       <input v-model.number="known" type="range" min="0" :max="TESTS.length" step="1" />
     </label>
-    <div class="reach">
-      <span>A test's word carries</span>
-      <ChoiceRow v-model="length" label="How far a test's word carries" :options="LENGTHS" />
+    <div class="speed">
+      <span>How fast the cost can change</span>
+      <ChoiceRow v-model="length" label="How fast the cost can change" :options="SPEEDS" />
     </div>
   </div>
   <div ref="el" class="chart" :style="{ '--chart-height': `${HEIGHT}px` }" />
@@ -89,7 +83,7 @@ usePlot(
 }
 
 .tests,
-.reach {
+.speed {
   display: grid;
   gap: 0.25rem;
 }

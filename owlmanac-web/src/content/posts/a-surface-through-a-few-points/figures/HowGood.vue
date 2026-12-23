@@ -11,7 +11,7 @@ const SETS = 60;
 const COUNTS = [8, 10, 15, 20, 30, 40];
 const LINES = [
   { key: "quadratic", name: "Quadratic", colour: SERIES[1] },
-  { key: "surface", name: "Our surface", colour: "var(--accent)" },
+  { key: "surface", name: "Gaussian process", colour: "var(--accent)" },
 ] as const;
 
 const done = shallowRef<Accuracy[]>([]);
@@ -66,8 +66,8 @@ const SHOWN = [10, 20, 40];
 const at = (tests: number) => done.value.find((one) => one.tests === tests);
 const table = computed(() => [
   { name: "Quadratic's pick is over the best by", cells: SHOWN.map((tests) => at(tests)?.quadraticPick), digits: 1 },
-  { name: "Our pick is over the best by", cells: SHOWN.map((tests) => at(tests)?.surfacePick), digits: 1 },
-  { name: "Real costs inside our 95%", cells: SHOWN.map((tests) => at(tests)?.within), digits: 0 },
+  { name: "Gaussian process's pick is over the best by", cells: SHOWN.map((tests) => at(tests)?.surfacePick), digits: 1 },
+  { name: "Real costs inside its 95%", cells: SHOWN.map((tests) => at(tests)?.within), digits: 0 },
 ]);
 </script>
 

@@ -20,7 +20,7 @@ import WorthOfATest from "./figures/WorthOfATest.vue";
 
 ## Two rules that don't work
 
-By the end of [the last post](../a-surface-through-a-few-points/), a handful of tests gave us two things for every roof we hadn't tested: a guess at what it costs, and how much to doubt that guess. Now to use them. Which roof do we test next?
+By the end of [the last post](../a-surface-through-a-few-points/) we had a Gaussian process. From a handful of tests, it gives two things for every roof we haven't tested: a guess at what it costs, and how much to doubt that guess. Now to use them. Which roof do we test next?
 
 There are two obvious rules. Test the roof that looks cheapest, because cheap is what we're after. Or test the one we doubt most, because that's where we'd learn most.
 
@@ -52,7 +52,7 @@ A test can be worth a lot for two reasons. The guess is low, so the bell sits ne
 
 Press "Test the best place" a few times, and watch the scale of the lower chart. The three humps shrink away one after another, and the third test lands on the best depth, 2.80 m. That one comes out cheaper than expected, so for a moment the depths beside it look promising too. One more test, and there's next to nothing left to save.
 
-The idea goes back to Jonas Mockus and his colleagues in the 1970s. In 1998 Donald Jones, Matthias Schonlau and William Welch paired it with the kind of surface we built last time, and [their paper](https://doi.org/10.1023/A:1008306431147) is still the classic way to do it. Adding up all those possible costs sounds slow, but for a bell curve there's a short formula, so our engine can compare over a thousand places before each test.
+The idea goes back to Jonas Mockus and his colleagues in the 1970s. In 1998 Donald Jones, Matthias Schonlau and William Welch paired it with a Gaussian process, the kind of surface we built last time, and [their paper](https://doi.org/10.1023/A:1008306431147) is still the classic way to do it. Adding up all those possible costs sounds slow, but for a bell curve there's a short formula, so our engine can compare over a thousand places before each test.
 
 ## Watching it search
 

@@ -1,13 +1,12 @@
 import { computed, shallowRef } from "vue";
 import { tested, type DepthTest } from "@/core/roof/depth-line";
+import { START } from "./nearby";
 
 // The tests along the depth, shared by the post's figures, so the reader's own carry over from the
-// quadratic to the surface.
-
-const START = [1, 1.75, 2.5, 3.25, 4];
+// quadratic to the Gaussian process.
 
 export const MOST_TESTS = 20;
-const tests = shallowRef<DepthTest[]>(START.map(tested));
+const tests = shallowRef<DepthTest[]>(START);
 
 export function useDepthTests() {
   return {
@@ -19,7 +18,7 @@ export function useDepthTests() {
       tests.value = [...tests.value, tested(depth)];
     },
     startAgain() {
-      tests.value = START.map(tested);
+      tests.value = START;
     },
   };
 }
