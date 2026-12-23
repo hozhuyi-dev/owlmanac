@@ -27,7 +27,7 @@ This README is the memory, for me and for AI assistants. Keep it short; record l
 
 | Folder | What | Stack |
 | --- | --- | --- |
-| `owlmanac-web` | The site | Astro, MDX, Vue islands, Observable Plot, DuckDB-WASM, pdf.js |
+| `owlmanac-web` | The site | Astro, MDX, Vue islands, Observable Plot, three.js, CodeMirror, Pyodide, DuckDB-WASM, pdf.js |
 | `owlmanac-notebooks` | Producer: posts' data, and notebook posts; see its [README](owlmanac-notebooks/README.md) | marimo, uv, Polars, Altair, DuckDB, Astropy |
 | `owlmanac-wasm` | Producer: WASM engines, and native tools that write data; see its [README](owlmanac-wasm/README.md) | Rust, wasm-bindgen, Web Workers |
 
@@ -63,7 +63,9 @@ owlmanac-web/
   src/components/site/        the site's own: PostRow, PostCover, PostMeta, SeriesNav, NextRead,
                               TableOfContents, Haunts (the header's menu), Quiet (drawing + quip + explanation),
                               Resume, ThemeSwitch, Icon
-  src/components/post/        what MDX uses across posts: Figure (numbered captions)
+  src/components/post/        what posts share: Figure (numbered captions), ChoiceRow (a few choices side by side),
+                              RoofMap (a map of every roof), RaceChart and FoundTable (how searches compare),
+                              TestsChart (one search as it runs)
   src/core/site/              build time and browser: posts.ts (series, next read, topics), owl-art.ts (the mark,
                               drawings, quips), url.ts (base-aware links), notebook-headings.ts (a notebook
                               post's contents, read from its export)
@@ -71,6 +73,8 @@ owlmanac-web/
   src/core/duckdb/            browser: duckdb.ts (one database per page, opened by the first query)
   src/core/plot/              browser: use-plot.ts (draw at the container's width), palette.ts (series colours)
   src/core/worker/            browser: lazy-worker.ts (one Comlink worker per page, started by the first call)
+  src/core/roof/              the roofs of "The next best guess", what they cost and the searches for the best one,
+                              with its own README
   src/core/async/             browser: use-task.ts (pending, error, latest call wins)
   src/styles/global.css       theme tokens, prose, charts, covers, drawings
 owlmanac-notebooks/           uv project (marimo pinned); its README holds the notebook conventions
@@ -86,14 +90,14 @@ scripts/changed.mjs           which parts (web, wasm, notebooks) changed since a
 ## Writing a post
 
 1. Make the post's `data/` with whichever producer fits: a marimo notebook in `owlmanac-notebooks/<slug>/notebook.py`, or a Rust binary in `owlmanac-wasm`. Write only what the charts read. Say how in the post's `README.md` (data, WASM, cover, each with its command; `npm run check:posts` requires it). Or make the notebook the post: give the post folder an `index.md` with frontmatter only and `notebook: <slug>`, and the page is that notebook (see the notebooks [README](owlmanac-notebooks/README.md)); steps 2–4 don't apply.
-2. Write `index.mdx`, and put each chart or interactive figure beside it as a Vue component.
+2. Write `index.mdx`, and put each chart or interactive figure beside it as a Vue component. Bring in one idea at a time, starting from what a reader would do by hand, and once it's clear give it its real name; don't make up terms.
 3. Small data (up to a few thousand rows) is JSON, imported into the component: `import strategies from "./data/strategies.json"`. Big or SQL-shaped data is parquet, read through DuckDB: `import stars from "./data/stars.parquet?url"`, passed to a chart that runs `query(\`... FROM ${await parquet(src)}\`)` from `@/core/duckdb/duckdb`. DuckDB-WASM is tens of megabytes, so a post pays for it only when it needs it.
 4. A WASM engine runs in a worker beside the post (`engine/`), built from its crate by `npm run wasm`: the crate's `Cargo.toml` names where its package goes, `[package.metadata.owlmanac] out = "src/content/posts/<slug>/wasm"`. Use figures as `<Figure caption="…"><Chart client:visible /></Figure>`; `client:visible` means nothing heavy downloads until a figure scrolls into view.
-5. `tags` are topics, the home page's filters: a small set, reused (Algorithms, Puzzles, Astronomy, Data). What it's built with goes in `tools` (Rust, WebAssembly, Python). Posts sharing a `series` name are its parts, in `pubDate` order; the next part is the post's next read, else the post sharing most topics outside the series. `next: <slug>` overrides it.
-6. Something readers will come back to (a game, a puzzle, a tool) is a haunt: give its figure an id (`<Figure id="play" …>`) and the post `haunts: [{ group: Puzzles, id: play, action: Play }]` (`label` names it in the menu, the post's title by default). It's listed in the header's Haunts menu under its group, and kept in reach in the post's contents as its `action`. `npm run check:posts` fails if the id isn't on the built page.
+5. `tags` are topics, the home page's filters: a small set, reused (Algorithms, Puzzles, Astronomy, Data, Structural Engineering; name the kind of engineering, as others may follow). What it's built with goes in `tools` (Rust, WebAssembly, Python). Posts sharing a `series` name are its parts, in `pubDate` order; the next part is the post's next read, else the post sharing most topics outside the series. `next: <slug>` overrides it.
+6. Something readers will come back to (a game, a puzzle, a tool) is a haunt: give its figure an id (`<Figure id="play" …>`) and the post `haunts: [{ group: Puzzles, id: play, action: Play }]` (`label` names it in the menu, the post's title by default). It's listed in the header's Haunts menu under its group (Tools first, then alphabetically), and kept in reach in the post's contents as its `action`. `npm run check:posts` fails if the id isn't on the built page.
 7. `draft: true` shows the post only in `npm run dev`.
 8. Posts are listed newest first by `pubDate`. Give it a time when posts share a day, in UTC and around midday so the shown date is the same everywhere: `pubDate: 2026-11-10T09:00:00Z`.
-9. A cover is 1600 × 900 (cards crop to 16:9), with `coverAlt`. A photo needs `coverCredit`; a cover drawn from the post's own data, by its `cover.mjs` (default export: the SVG markup), doesn't. Drawn covers use the dark theme's charcoal (`#2b2b2b`) as their background, which the home page's duotone turns into the page itself. Draw one cover, for the dark page, with colours that still read inverted: light theme shows it inverted everywhere (see Brand), so there's never a light copy to make.
+9. A cover is 1600 × 900 (cards crop to 16:9), with `coverAlt`. A photo needs `coverCredit`; a cover drawn from the post's own data, by its `cover.mjs` (default export: the SVG markup), doesn't. Drawn covers use the dark theme's charcoal (`#2b2b2b`) as their background, which the home page's duotone turns into the page itself, and amber (`INK` in `cover-kit.mjs`) or other colours of their own for their lines, never the site's teal: the duotone is already teal, so a teal cover wouldn't change when looked at. Draw one cover, for the dark page, with colours that still read inverted: light theme shows it inverted everywhere (see Brand), so there's never a light copy to make.
 
 ## Commands
 
@@ -116,14 +120,16 @@ Every pull request into `main` runs CI ([ci.yml](.github/workflows/ci.yml)) on t
 
 ```sh
 cd owlmanac-web && npm run typecheck && npm run lint && npm test   # astro check, ESLint, Vitest
+cd owlmanac-web && uvx ruff@0.17.4 check src && uvx ruff@0.17.4 format --check src   # posts' Python
 cd owlmanac-web && npm run build && npm run check:posts            # post READMEs, size budgets
 cd owlmanac-wasm && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+cd owlmanac-wasm && uvx ruff@0.17.4 check scripts && uvx ruff@0.17.4 format --check scripts
 cd owlmanac-notebooks && uv run ruff check . && uv run ruff format --check . && uv run marimo check .
 ```
 
 - **Web:** ESLint takes the recommended rules (TypeScript, Astro, Vue's essential ones) and enforces that `core/` and `components/` never import a post. Vitest tests sit beside the file they test (`x.ts` → `x.test.ts`) and cover what runs without a browser: everything in `core/` that doesn't need one.
 - **Rust:** rustfmt, and clippy with warnings as errors.
-- **Python:** Ruff with its defaults, but for two marimo conventions it reads as mistakes (a cell's closing `return`, and its last bare expression, which marimo displays); `marimo check` checks each notebook is a valid app.
+- **Python:** Ruff on the notebooks, `owlmanac-wasm/scripts` and the posts' Python, with its defaults, but for two marimo conventions it reads as mistakes (a cell's closing `return`, and its last bare expression, which marimo displays); `marimo check` checks each notebook is a valid app. No type checker: the scripts are few, and NumPy's types miss the mistakes that matter there (shapes).
 - **Budgets:** a post's committed files (its folder and its notebook's `data/`) stay under 10 MB, since git keeps every version for good; the build stays under 500 MB, half of GitHub Pages' 1 GB. Past one, move the data out (see Later), don't raise it.
 - To make a check required before merging, add it under the repository's branch protection for `main`.
 
@@ -135,12 +141,14 @@ cd owlmanac-notebooks && uv run ruff check . && uv run ruff format --check . && 
 - The header sticks on wide screens only. On a phone it scrolls away and a post's contents become a bar stuck to the top (sections only, sideways, with a progress line); `scroll-padding-top` follows. A phone keeps the header's layout, down to 320px wide: the theme switch becomes one button that flips night and day (three small buttons are hard to tap), About stays (one tap, always), and below 48rem Haunts folds into a ☰.
 - **Haunts is one popover** (`Haunts.astro`): from 48rem a panel under "Haunts ▾", below it a sheet from the right edge. The browser closes it on Escape or a tap outside; its links go to `posts/<slug>/#<id>`, and the scroll padding keeps the place clear of what sticks.
 - **A post's contents end with its actions**: a jump to each haunt (▷ and its `action`), then its layout's controls (a notebook's Show code). Under the list each is an icon and its word; in the phone's bar, the icon alone. An action marks nothing as current: it isn't a section.
-- **A post's series comes last in its contents** (`SeriesNav`), after the sections and actions, which are used more. Wide, it's "Part 2 of 3" and the series' name, opening in place to every part; in the phone's bar, an icon after the actions, opening a menu that drops from the bar at the right edge and follows it. In the bar, one short rule (clear of its top and foot) sets the icons off from the sections, whichever icons there are.
+- **A post's series comes last in its contents** (`SeriesNav`), after the sections and actions, which are used more. Wide, it's "Part 2 of 3", the series' name and every part, always in view rather than folded; in the phone's bar, an icon after the actions, opening a menu that drops from the bar at the right edge and follows it. In the bar, one short rule (clear of its top and foot) sets the icons off from the sections, whichever icons there are.
 - Fonts load through Astro's Fonts API (`fonts` in `astro.config.mjs`, from the Fontsource packages, latin only): BaseLayout's `<Font>` tags inline the `@font-face` rules, preload body and heading fonts, and add fallbacks sized to match, with `font-display: fallback`, so text never visibly swaps font or reflows. The notebook export copies the same files (`scripts/notebooks.mjs`, `notebook.css`).
 - **Figures are made for a thumb.** Check each at 320px and 375px in a phone viewport, in WebKit too (iOS), and tap it, not just click it:
   - A quick second tap is a second press, never a zoom: `global.css` gives every control `touch-action: manipulation`. A double tap zooms the page, and a zoomed page scrolls sideways; pinching still zooms.
   - Hover styles go inside `@media (hover: hover)`: on a touch screen, hover sticks to the last thing tapped. Something tapped quickly (a board's cells) also turns off the tap flash and text selection (`-webkit-tap-highlight-color`, `user-select`). Instructions say "tap" on a touch screen (`(hover: none)`).
   - A figure's controls stay on one row down to 320px: shorten labels ("New puzzle" becomes "New") and share the width, measured on the figure (`container-type: inline-size`, `@container`), not the screen, whose breakpoints miss widths in between. Controls a thumb taps are 2.5rem tall.
+  - A figure whose controls change its drawing keeps both on screen at once: aim for 550px in all, and test in windows of 1366×625 (a small laptop) and 375×553 (a small phone, its browser's bars showing). The drawing gives way, not the controls: `height: clamp(least, 100svh - the rest, most)`.
+  - Something to drag inside a figure the page scrolls past is an HTML button of its own with `touch-action: none`, laid over a drawing that keeps `pan-y`; whatever can be dragged can also be set with a slider or the arrow keys.
   - A chart takes the column's width, and its legend goes underneath (`orient="bottom"`, horizontal), never beside it, where it takes half a phone's width. A chart whose x and y share units keeps square cells by widening the longer axis's domain (see the notebooks [README](owlmanac-notebooks/README.md)), not by a fixed size that scrolls sideways.
 - PDFs are drawn into the page with pdf.js (`core/pdf`, as in bizzy), never a browser's own viewer.
 - Links go through `url()`: the site is served under `/owlmanac/`. Moving to an org site or a custom domain changes only `site` and `base` in `astro.config.mjs`.
@@ -170,3 +178,13 @@ cd owlmanac-notebooks && uv run ruff check . && uv run ruff format --check . && 
 ## Now
 
 The redesign is in: the owl mark, the home page as an index with search and topics, series and next read, the phone contents bar, quips and drawings, and the About page drawing the resume with pdf.js.
+
+**Planned series: "The next best guess"** (working name), on optimising with few tests: an engineer gives a cost, parameters with limits and any solver, and the engine suggests the best design. Structures are one application, not the subject.
+
+1. *Twenty tries*: the problem; the reader against grid, random and genetic search, and changing one parameter at a time, on a hidden landscape. The score is how few tests it takes to get within 1% of the best. Our engine isn't in it yet. Drafted in `twenty-tries`. The reader sets the price of a joint, which moves the best roof; the roofs and their costs are shared by the series in `core/roof`.
+2. *A surface through a few points*: from a quadratic, to a guess from the nearest tests, to its doubt, and only then the name for both, a Gaussian process. How far a test counts is told as how fast the cost can change. Drafted in `a-surface-through-a-few-points`. The surface is overconfident (its 95% band holds 80 to 90%), and with spread-out tests its cheapest-looking roof stays over 3% off however many there are.
+3. *Where to look next*: choosing the next test, which completes the engine; the race again with it in, stopping, limits, and two harder problems raced beforehand. Drafted in `where-to-look-next`. Within 20 tests the engine finds the best roof in 97% of searches; the same surface used only for its cheapest guess 52%, or only for its doubt 8%.
+4. *Plugging in a roof* (haunt): the reader shapes a roof in 3D and the engine designs the truss under it, live. Drafted in `plugging-in-a-roof`. Member sizes stay inside the solver; the engine sees only bays and the letters of the depth's formula. Its loads add snow and downward wind to the first three posts' maintenance and uplift, in EN 1990's combinations. The haunt is named "Space truss roof designer", to leave room for other roof designers. It opens on a canopy, as a depth that varies makes that 3% cheaper, and the first roof not at all. It ignores the engine's stopping rule, which on the canopy leaves one search in three over 1% off: tests here are nearly free, so it always runs 60.
+5. *Bring your own solver* (haunt): the reader's Python function, run in the browser by Pyodide. Drafted in `bring-your-own-solver`. It returns a cost, and optionally how much of each limit the design uses (1 is all of it), or None if it can't be done. Python only, no entering results by hand. Saying how much of each limit is what matters: on the bracket it's 0.5% off after 40 tests, against 90% for the usual trick of returning a million. The haunt is named "Python function optimiser". A Python package of the engine, for solvers a browser can't reach, would be the next step.
+
+The objective is cost only: steel by weight plus a rate per node. A search stops at the reader's budget, or once the engine expects next to nothing more. The engines are built: `next-guess` and `space-truss` in `owlmanac-wasm`.

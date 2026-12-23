@@ -1,0 +1,2 @@
+# For scripts/, which check the crates against outside tools.
+line-length = 100

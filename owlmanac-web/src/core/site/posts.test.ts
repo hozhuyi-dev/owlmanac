@@ -93,8 +93,11 @@ describe("haunts", () => {
     haunts: [{ group: "Puzzles", id: "play", label: "Nonograms", action: "Play" }],
   });
 
-  it("groups every post's haunts, both in alphabetical order, labelled by the post's title by default", () => {
-    expect(haunts([other, sky, game])).toEqual([
+  it("groups every post's haunts, tools first and the rest in alphabetical order, labelled by the post's title by default", () => {
+    const chess = post("chess", "2026-03-01T12:00:00Z", { title: "Chess", haunts: [{ group: "Games", id: "play", action: "Play" }] });
+    expect(haunts([chess, other, sky, game])).toEqual([
+      { group: "Tools", haunts: [{ post: game, id: "make", label: "Puzzle maker" }] },
+      { group: "Games", haunts: [{ post: chess, id: "play", label: "Chess" }] },
       {
         group: "Puzzles",
         haunts: [
@@ -102,7 +105,6 @@ describe("haunts", () => {
           { post: game, id: "play", label: "Star Battle" },
         ],
       },
-      { group: "Tools", haunts: [{ post: game, id: "make", label: "Puzzle maker" }] },
     ]);
   });
 

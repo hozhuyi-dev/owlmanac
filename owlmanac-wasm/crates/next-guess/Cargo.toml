@@ -1,0 +1,9 @@
+[package]
+name = "next-guess"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+# Only the examples know of a real problem to try it on.
+[dev-dependencies]
+space-truss = { path = "../space-truss" }

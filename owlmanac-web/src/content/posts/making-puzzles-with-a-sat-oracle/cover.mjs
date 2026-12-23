@@ -2,7 +2,7 @@
 // Needs the shared star-battle WASM (npm run wasm).
 import fs from "node:fs";
 import init, { Generator } from "../../../wasm/star-battle/star_battle_wasm.js";
-import { ACCENT, BG, HEIGHT, SERIES, WIDTH, gridLines, starPath, svg } from "../../../../scripts/cover-kit.mjs";
+import { BG, HEIGHT, INK, SERIES, WIDTH, gridLines, starPath, svg } from "../../../../scripts/cover-kit.mjs";
 
 export default async function cover() {
   await init({ module_or_path: fs.readFileSync(new URL("../../../wasm/star-battle/star_battle_wasm_bg.wasm", import.meta.url)) });
@@ -23,7 +23,7 @@ export default async function cover() {
     .join("");
   const same = (a, b) => a.row === b.row && a.col === b.col;
   const centre = ({ row, col }) => [x + col * cell + cell / 2, y + row * cell + cell / 2];
-  const stars = attempt.stars.map((star) => `<path d="${starPath(...centre(star), cell * 0.32)}" fill="${ACCENT}"/>`).join("");
+  const stars = attempt.stars.map((star) => `<path d="${starPath(...centre(star), cell * 0.32)}" fill="${INK}"/>`).join("");
   const others = attempt.other
     .filter((cellAt) => !attempt.stars.some((star) => same(star, cellAt)))
     .map((cellAt) => `<path d="${starPath(...centre(cellAt), cell * 0.32)}" fill="none" stroke="${SERIES[1]}" stroke-width="4" stroke-linejoin="round"/>`)

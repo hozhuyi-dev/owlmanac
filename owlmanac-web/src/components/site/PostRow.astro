@@ -99,11 +99,13 @@ const searchText = [title, description, ...tags, ...tools, series?.name ?? ""].j
     text-wrap: balance;
   }
 
-  /* The title's link covers the row; the row is outlined when it has focus. */
+  /* The title's link covers the row, over the cover too (which is positioned, so would otherwise take its
+     own clicks); the row is outlined when it has focus. */
   .title::after {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 1;
     border-radius: 0.25rem;
   }
 
@@ -133,7 +135,7 @@ const searchText = [title, description, ...tags, ...tools, series?.name ?? ""].j
     line-clamp: 2;
   }
 
-  /* Topics sit above the row's link, so a click filters by the topic instead of opening the post. Each is
+  /* Topics sit above the row's link (as high, and later in the page), so a click filters by the topic instead of opening the post. Each is
      at least 24px tall to tap (WCAG's minimum target), without spacing the row out (the negative margin). */
   .tags {
     display: flex;

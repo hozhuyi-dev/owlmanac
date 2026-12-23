@@ -1,0 +1,121 @@
+---
+title: "Plugging In a Roof"
+description: "Shape a steel roof in 3D, then watch the engine design it. Every tube is analysed and sized in your browser, and nobody has worked out the answer beforehand."
+pubDate: 2026-12-23T11:00:00Z
+cover: ./cover.png
+coverAlt: "An arched steel roof on six columns, its tubes coloured blue where they're stretched and orange where they're squashed"
+tags: ["Algorithms", "Structural Engineering"]
+tools: ["Rust", "WebAssembly", "three.js"]
+series: "The next best guess"
+haunts:
+  - group: Tools
+    id: design
+    label: Space truss roof designer
+    action: Design
+draft: true
+---
+
+import Figure from "@/components/post/Figure.astro";
+import ExtraNumber from "./figures/ExtraNumber.vue";
+import OneTest from "./figures/OneTest.vue";
+import Studio from "./figures/Studio.vue";
+
+So far in this series, every roof you could test had been tested already. I'd worked out all 949 of them, so we could check whether each search had found the best. That's a good way to judge an engine, but it isn't how you'd use one.
+
+This time, nobody knows the answer. Here's a roof you can pull into shape, and the engine from [the last post](../where-to-look-next/) to design the steel that holds it up.
+
+## Design a roof
+
+Leave everything as it is and press "Design it" first. Then make a roof of your own: lift it by its rings, move its columns, pile on some snow, change what things cost, and press it again.
+
+Everything under "You set" is yours, and the engine never touches it. What it does tune is under the last tab, in blue. You can slide those too, to see how close you get by hand.
+
+<Figure id="design" caption="A roof to shape, and an engine to design it. Drag the roof to turn it, and a ring to move it. Tubes are drawn twice as thick as they are. The dashed line on the chart is what your own truss costs.">
+  <Studio client:visible />
+</Figure>
+
+On the canopy it starts with, the engine gets about 10% off my first guess: fewer bays, very thin at the tips and over four metres deep at the columns. If you've ever stood under a petrol station or a stadium roof and noticed how it thins towards the edge, that's the same idea.
+
+That split between yours and the engine's is how it usually goes: an architect draws the roof, the weather and the prices are what they are, and an engineer has to find something that fits under it. Here, the engine finds the number of bays, and the letters in the formula for the depth.
+
+## Inside one test
+
+In [Twenty Tries](../twenty-tries/) I called the solver a sealed box. Now we can open it. Here's one test, a step at a time.
+
+<Figure caption="What happens in one test. Tap each step, and drag the roof to look around it.">
+  <OneTest client:visible />
+</Figure>
+
+1. **Shape.** A smooth surface through nine heights, like a sheet bent over pegs. It's a B-spline, the kind of curve most drawing software uses.
+2. **Truss.** A square grid of tubes on the surface, a second grid below it, and diagonals between the two. The nearest lower joint is moved onto each column.
+3. **Loads.** Roofing, snow and wind, shared out between the upper joints. Wind can press a roof down or suck it up, so each tube has to survive four cases from the European codes: people mending the roof, heavy snow with some wind, strong wind with some snow, and wind trying to lift it off. Snow and wind are rarely at their worst together, so whichever isn't leading counts for about half.
+4. **Forces.** Each tube is treated as a spring that can only stretch or shorten. Hundreds of springs make one big set of equations, and solving it gives the force in every tube.
+5. **Tubes.** Each one gets the lightest tube from a list of 36 that passes Eurocode 3, for being pulled, for being squashed until it buckles, and for sagging under its own weight. A stiffer tube draws more force to itself, so steps 4 and 5 go round until nothing changes. If the whole roof still sags too far, the tubes that help most are thickened.
+
+Then it weighs the steel, counts the joints and writes the bill. The whole thing takes your browser a few hundredths of a second.
+
+## What to leave out
+
+That roof has 384 tubes, and each could be any of 36 sizes. Why not let the engine choose those as well?
+
+Because that would be 384 more numbers, and a number of combinations almost 600 digits long. No amount of clever guessing gets through that. And there's no need to guess, because the solver knows something the engine doesn't: which tube is too weak, and how much thicker it has to be. A few rounds of looking and correcting settle all 384.
+
+So the job is split in two. **If the solver can work a number out, it should.** What's left for the engine is the few numbers where nothing tells you which way to go, and the only way to find out is to try. Here that's three. Most of the skill in using an optimiser is in making that list short.
+
+## The plug
+
+The engine and the solver were written separately, and neither has heard of the other. This is all that joins them:
+
+```ts
+const engine = new Engine(ranges, seed, 7); // 7 spread-out tests to begin with
+
+for (let tests = 0; tests < 60; tests++) {
+  const design = engine.ask();                             // [8, 0.4, 3.9]
+  const result = solver.test(design[0], design.slice(1));  // bays, then the letters
+  engine.tell(design, result.cost());                      // undefined if it can't be built
+}
+```
+
+It asks for a design, tests it, and tells the engine what it cost. `ranges` says how far each number may go, and in what steps. Nothing in there is about roofs except the one line in the middle.
+
+I did change one thing for this post. Before the loop starts, your own truss is tested too, and the engine is told what it found. That way it can never come back with something worse than you already had.
+
+And there's one thing I don't use: its own advice on when to stop. On this canopy it typically feels sure after 29 tests, and by then about 2 searches in 3 are within 1% of the best. The unluckiest was still 2.8% over. If each test took an hour, I might take that deal. At a few hundredths of a second there's nothing to save, so it always does all 60, and 39 of the 40 searches I tried got there.
+
+## Is another number worth it?
+
+The depth is a formula, and every letter in it that isn't `u`, `v` or `s` is a number for the engine to choose. `u` and `v` say how far across the roof you are, and `s` runs from 0 at a column to 1 at the point furthest from any. So `a` is a truss that's as deep everywhere, and `a + b*(1-s)` is one that gets up to `b` deeper towards the columns.
+
+More letters can describe more trusses, so the best one can only get cheaper. But they also give the engine more to search. Is it a good trade? It depends on the roof.
+
+<Figure caption="How far over the best the engine typically is, with two, three or four numbers to choose, over 40 random starts each. The third is b in a + b*(1-s), and the fourth is c in a + b*(1-s)^c. Worked out beforehand.">
+  <ExtraNumber client:visible />
+</Figure>
+
+On the canopy, `b` is well worth having. With `a` alone, the engine quickly finds the best truss there is, and it's 3.3% over what's possible with `b` and `c`. No amount of searching would fix that, because the better trusses aren't on its list. The fourth number buys half a percent more, and takes longer to find it.
+
+The dome is the roof from the earlier posts, with columns near its edges, and now with snow and wind pressing on it too. There, the best truss is about as deep everywhere, so `b` and `c` have next to nothing to add. With two numbers, 95% of searches had found it after 20 tests. With three, only about half had.
+
+An extra number is a bet that the better design is one you couldn't describe before. It's worth asking whether you believe that before adding it.
+
+## Things to try
+
+- **Make joints cheap.** At 20 each instead of 150, the best canopy goes from 8 bays to 11. At 600, it goes down to 5.
+- **Send worse weather.** With four times the snow, the best canopy costs 13% more, but it still has 8 bays and it's still deepest over the columns. The tubes get heavier, and the shape hardly changes.
+- **Add a fifth column in the middle.** I expected that to help, and it didn't save anything. The middle was never the problem, the overhangs were.
+- **Move the columns out to the corners.** Now being deeper over them is no use, and `b` drops to nothing. Choose "Deeper between columns" instead, and it's a bit over 1% cheaper.
+- **Take columns away** until there are two, and see what the solver makes of that.
+- **Write a formula of your own.** It can use `sin`, `cos`, `sqrt` and `abs`, and up to four letters. Set how far each letter may go in the boxes beside it.
+- **Find the best place for the columns.** The engine won't do that for you here, but nothing about it stops you.
+
+## What it doesn't check
+
+This is a tool for playing with shapes, not for building one. The joints themselves aren't designed, only counted. Neither are the columns and their foundations, and they're free here, which no real column is. Snow doesn't drift, wind presses or lifts equally hard all over, and countries set their own versions of the factors I used, so yours may differ. It checks that no tube buckles, but not whether a very shallow roof might buckle as a whole. The prices are made up. A real design would need all of that, and an engineer to put their name to it.
+
+What it does do, it does properly. I checked the forces and the code checks against a second program that shares none of its code, and the buckling against a worked example from a published guide to Eurocode 3.
+
+## Next
+
+Everything that knows about roofs is in that one line in the middle of the loop. Swap it, and the same engine designs something else.
+
+In the next and last post, you do the swapping: write a function in Python that takes some numbers and gives back a cost, and plug it in.

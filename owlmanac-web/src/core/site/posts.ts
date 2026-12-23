@@ -75,7 +75,10 @@ export interface Haunt {
   label: string;
 }
 
-/** The Haunts menu: every post's haunts by group, groups and the haunts in each in alphabetical order. */
+/** Comes first in the Haunts menu, as the most useful. */
+const FIRST_GROUP = "Tools";
+
+/** The Haunts menu: every post's haunts by group, tools first, then groups and the haunts in each in alphabetical order. */
 export function haunts(posts: Post[]): { group: string; haunts: Haunt[] }[] {
   const groups = new Map<string, Haunt[]>();
   for (const post of posts) {
@@ -85,5 +88,5 @@ export function haunts(posts: Post[]): { group: string; haunts: Haunt[] }[] {
   }
   return [...groups]
     .map(([group, list]) => ({ group, haunts: list.sort((a, b) => a.label.localeCompare(b.label)) }))
-    .sort((a, b) => a.group.localeCompare(b.group));
+    .sort((a, b) => Number(b.group === FIRST_GROUP) - Number(a.group === FIRST_GROUP) || a.group.localeCompare(b.group));
 }

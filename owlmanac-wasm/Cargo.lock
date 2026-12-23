@@ -217,6 +217,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "next-guess"
+version = "0.1.0"
+dependencies = [
+ "space-truss",
+]
+
+[[package]]
+name = "next-guess-wasm"
+version = "0.1.0"
+dependencies = [
+ "next-guess",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -436,6 +451,20 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "space-truss"
+version = "0.1.0"
+
+[[package]]
+name = "space-truss-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde-wasm-bindgen",
+ "space-truss",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "star-battle"
