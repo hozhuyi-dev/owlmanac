@@ -32,7 +32,9 @@ def check_one(folder: Path, drat_trim: str, num_vars: int, num_clauses: int, see
     proof = folder / "proof.drat"
     text = subprocess.run(
         [SAT_CLI, "random", str(num_vars), str(num_clauses), "3", str(seed)],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     formula.write_text(text)
 
@@ -41,7 +43,10 @@ def check_one(folder: Path, drat_trim: str, num_vars: int, num_clauses: int, see
         expected_sat = cadical.solve()
 
     solved = subprocess.run(
-        [SAT_CLI, "solve", formula, "--proof", proof], capture_output=True, text=True,
+        [SAT_CLI, "solve", formula, "--proof", proof],
+        check=False,  # the exit code is the answer
+        capture_output=True,
+        text=True,
     )
     name = f"{num_vars} vars, seed {seed}"
     assert solved.returncode in (EXIT_SAT, EXIT_UNSAT), f"{name}: {solved.stderr}"
@@ -52,7 +57,10 @@ def check_one(folder: Path, drat_trim: str, num_vars: int, num_clauses: int, see
         assert all(truths & set(clause) for clause in cnf.clauses), f"{name}: bad model"
     else:
         checked = subprocess.run(
-            [drat_trim, formula, proof, "-t", "600"], capture_output=True, text=True,
+            [drat_trim, formula, proof, "-t", "600"],
+            check=False,
+            capture_output=True,
+            text=True,
         )
         assert "s VERIFIED" in checked.stdout, f"{name}: drat-trim said\n{checked.stdout}"
     return expected_sat
@@ -67,7 +75,9 @@ def main() -> None:
         for num_vars, num_clauses in SIZES:
             answers = [check_one(folder, drat_trim, num_vars, num_clauses, seed) for seed in SEEDS]
             sat = sum(answers)
-            print(f"{num_vars} vars: {sat} SAT, {len(answers) - sat} UNSAT, all agreed and verified")
+            print(
+                f"{num_vars} vars: {sat} SAT, {len(answers) - sat} UNSAT, all agreed and verified"
+            )
 
 
 if __name__ == "__main__":

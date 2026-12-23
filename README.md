@@ -118,12 +118,13 @@ Every pull request into `main` runs CI ([ci.yml](.github/workflows/ci.yml)) on t
 cd owlmanac-web && npm run typecheck && npm run lint && npm test   # astro check, ESLint, Vitest
 cd owlmanac-web && npm run build && npm run check:posts            # post READMEs, size budgets
 cd owlmanac-wasm && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
+cd owlmanac-wasm && uvx ruff@0.17.4 check scripts && uvx ruff@0.17.4 format --check scripts
 cd owlmanac-notebooks && uv run ruff check . && uv run ruff format --check . && uv run marimo check .
 ```
 
 - **Web:** ESLint takes the recommended rules (TypeScript, Astro, Vue's essential ones) and enforces that `core/` and `components/` never import a post. Vitest tests sit beside the file they test (`x.ts` → `x.test.ts`) and cover what runs without a browser: everything in `core/` that doesn't need one.
 - **Rust:** rustfmt, and clippy with warnings as errors.
-- **Python:** Ruff with its defaults, but for two marimo conventions it reads as mistakes (a cell's closing `return`, and its last bare expression, which marimo displays); `marimo check` checks each notebook is a valid app.
+- **Python:** Ruff on the notebooks and on `owlmanac-wasm/scripts`, with its defaults, but for two marimo conventions it reads as mistakes (a cell's closing `return`, and its last bare expression, which marimo displays); `marimo check` checks each notebook is a valid app. No type checker: the scripts are few, and NumPy's types miss the mistakes that matter there (shapes).
 - **Budgets:** a post's committed files (its folder and its notebook's `data/`) stay under 10 MB, since git keeps every version for good; the build stays under 500 MB, half of GitHub Pages' 1 GB. Past one, move the data out (see Later), don't raise it.
 - To make a check required before merging, add it under the repository's branch protection for `main`.
 
@@ -170,3 +171,13 @@ cd owlmanac-notebooks && uv run ruff check . && uv run ruff format --check . && 
 ## Now
 
 The redesign is in: the owl mark, the home page as an index with search and topics, series and next read, the phone contents bar, quips and drawings, and the About page drawing the resume with pdf.js.
+
+**Planned series: "The next best guess"** (working name), on optimising with few tests: an engineer gives a cost, parameters with limits and any solver, and the engine suggests the best design. Structures are one application, not the subject.
+
+1. *Twenty tries*: the problem; the reader against grid, random and genetic search, and changing one parameter at a time, on a hidden landscape. The score is how few tests it takes to get within 1% of the best. Our engine isn't in it yet.
+2. *A surface through a few points*: from a quadratic to a Gaussian process, with its uncertainty.
+3. *Where to look next*: choosing the next test, which completes the engine; the race again with it in.
+4. *Plugging in a roof* (haunt): a space truss on a four-sided B-spline roof shaped by pins, sized to Eurocode 3 from the CHS catalogue. Member sizes stay inside the solver; the engine sees only shape parameters. Depth is a formula whose unknown letters become parameters.
+5. *Bring your own solver* (haunt): the reader's Python function, run in the browser by Pyodide. It returns a cost, and optionally how much of each limit the design uses (1 is all of it), or None if it failed. Python only, no entering results by hand; the roof is a ready-made example.
+
+The objective is cost only: steel by weight plus a rate per node. A search stops at the reader's budget, or once the engine expects next to nothing more. The engines are built: `next-guess` and `space-truss` in `owlmanac-wasm`.

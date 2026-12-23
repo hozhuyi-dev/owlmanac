@@ -9,6 +9,8 @@ The heavy computations behind Owlmanac's posts, in Rust. Each crate keeps its de
 | [`sat-core`](crates/sat-core/README.md): the CDCL solver | `Var`, `Lit`, clauses | puzzles, WASM |
 | [`sat-oracle`](crates/sat-oracle/README.md): designing puzzles with one solution, two solvers in a loop | `Problem`, designs, counterexamples | any particular puzzle, WASM |
 | [`sudoku`](crates/sudoku/README.md), [`star-battle`](crates/star-battle/README.md): encoders, analyses, generators | `Cell`, `Rule`, `Board`, never `Lit` in the public API | WASM, JS |
+| [`next-guess`](crates/next-guess/README.md): finding the best design in few tests, and the usual methods to race | parameters, designs, costs | what is being designed, WASM |
+| [`space-truss`](crates/space-truss/README.md): shaping, analysing, sizing and costing a truss roof | `Roof`, `Section`, forces | optimisation, WASM |
 | `sat-cli`: answers and proofs for outside checkers, native only | files | WASM |
 | `sat-lab-wasm`, `star-battle-wasm`: bindings, one per post | JS values, typed arrays | algorithms: a method only converts and calls |
 
@@ -26,6 +28,7 @@ The heavy computations behind Owlmanac's posts, in Rust. Each crate keeps its de
 cargo test --workspace
 cargo clippy --workspace --all-targets
 cargo run --release -p sat-core --example ladder   # what each CDCL idea adds
+uvx ruff@0.17.4 check scripts                      # and `format scripts`
 uv run scripts/check_external.py <drat-trim path>  # answers against CaDiCaL, proofs with drat-trim (needs a release sat-cli)
 ```
 
