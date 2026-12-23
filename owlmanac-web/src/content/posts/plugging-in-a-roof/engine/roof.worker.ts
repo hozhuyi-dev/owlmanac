@@ -1,8 +1,9 @@
 import { expose } from "comlink";
 import startEngine, { Engine } from "@/wasm/next-guess/next_guess_wasm.js";
-import { forEngine, forSolver, type Range, type Roof, type Shape } from "./roof";
+import { forSolver, type Roof } from "@/core/roof/roofs";
+import { forEngine, type Range, type Shape } from "./roof";
 import { STEPS } from "./surface";
-import startSolver, { RoofModel, type Tested } from "../wasm/space_truss_wasm.js";
+import startSolver, { RoofModel, type Tested } from "@/wasm/space-truss/space_truss_wasm.js";
 
 // Where the two meet: an engine that has never heard of roofs, and a solver that has never heard of engines.
 const ready = Promise.all([startEngine(), startSolver()]);

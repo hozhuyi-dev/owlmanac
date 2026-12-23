@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from "vue";
 import ChoiceRow from "@/components/post/ChoiceRow.vue";
 import { useTask } from "@/core/async/use-task";
 import { solver } from "../engine/client";
-import { ROOFS, type Shape } from "../engine/roof";
+import { ROOFS } from "@/core/roof/roofs";
+import type { Shape } from "../engine/roof";
 import type { View } from "../engine/scene";
 import RoofScene from "./RoofScene.vue";
 

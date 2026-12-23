@@ -1,4 +1,4 @@
-import type { Plan } from "./roof";
+import type { Plan } from "@/core/roof/roofs";
 import type { Failure } from "./roof.worker";
 
 // What the haunt calls things and says about them, and where a column may stand.

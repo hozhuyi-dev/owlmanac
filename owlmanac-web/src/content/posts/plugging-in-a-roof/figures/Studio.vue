@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { PINS, ROOFS, type Plan } from "../engine/roof";
+import TestsChart from "@/components/post/TestsChart.vue";
+import { PINS, ROOFS, type Plan } from "@/core/roof/roofs";
 import type { View } from "../engine/scene";
 import { placeOn, placeUnder, type Point } from "../engine/surface";
-import { useStudio } from "../engine/use-studio";
+import { MOST_TESTS, useStudio } from "../engine/use-studio";
 import { HIGHEST, NEAR_EDGE, WHY, mayStand, pinName, thousands } from "../engine/words";
 import ColumnsPanel from "./ColumnsPanel.vue";
 import DepthPanel from "./DepthPanel.vue";
@@ -11,7 +12,6 @@ import LoadsPanel from "./LoadsPanel.vue";
 import PricesPanel from "./PricesPanel.vue";
 import RoofScene from "./RoofScene.vue";
 import ShapePanel from "./ShapePanel.vue";
-import TestsChart from "./TestsChart.vue";
 import TunedPanel from "./TunedPanel.vue";
 
 const studio = useStudio();
@@ -90,6 +90,13 @@ const bill = computed(() => {
   return { cost: thousands(now.cost), made: `${thousands(now.steel)} kg, ${now.joints} joints` };
 });
 
+const charted = computed(() => tests.value.map(({ found: { cost } }) => ({ cost, passes: cost !== undefined })));
+/** Set by the first cost known, so it stays put as the tests come in. */
+const scale = computed((): [number, number] => {
+  const size = yours.value ?? tests.value.find((test) => test.found.cost !== undefined)?.found.cost ?? 100_000;
+  return [Math.min(0.75 * size, 0.97 * (cheapest.value?.found.cost ?? Infinity)), 1.6 * size];
+});
+
 const status = computed(() => {
   if (error.value) return "The solver stopped with an error.";
   if (problem.value) return `That formula doesn't work: ${problem.value}.`;
@@ -160,7 +167,15 @@ const status = computed(() => {
           <component :is="given.panel" v-else-if="given" :studio="studio" />
           <TunedPanel v-else :studio="studio" />
         </fieldset>
-        <TestsChart v-if="panel === 'tuned'" v-model="picked" :tests="tests" :yours="yours" :running="running" />
+        <TestsChart
+          v-if="panel === 'tuned'"
+          v-model="picked"
+          :tests="charted"
+          :most="MOST_TESTS"
+          :range="scale"
+          :yours="yours"
+          :running="running"
+        />
         <div class="go">
           <button v-if="running" type="button" @click="studio.stop">Stop</button>
           <button v-else type="button" class="main" :disabled="!!problem || !picture" @click="design">Design it</button>

@@ -1,7 +1,8 @@
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 import { proxy } from "comlink";
 import { solver } from "./client";
-import { ANY, DEPTHS, FIRST, ROOFS, type Range, type Roof, type Shape } from "./roof";
+import { ROOFS, type Roof } from "@/core/roof/roofs";
+import { ANY, DEPTHS, FIRST, type Range, type Shape } from "./roof";
 import type { Found, SearchStep } from "./roof.worker";
 import type { Picture } from "./scene";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Plan } from "./roof";
+import type { Plan } from "@/core/roof/roofs";
 import { STEPS, placeOn, placeUnder } from "./surface";
 
 // A roof that's skewed, bulges on one side, and domes.

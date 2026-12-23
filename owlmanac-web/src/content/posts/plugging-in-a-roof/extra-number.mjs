@@ -7,8 +7,9 @@ import fs from "node:fs";
 import { availableParallelism } from "node:os";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import startEngine, { Engine } from "../../../wasm/next-guess/next_guess_wasm.js";
-import { FIRST, ROOFS, forEngine, forSolver } from "./engine/roof.ts";
-import startSolver, { RoofModel } from "./wasm/space_truss_wasm.js";
+import { ROOFS, forSolver } from "../../../core/roof/roofs.ts";
+import { FIRST, forEngine } from "./engine/roof.ts";
+import startSolver, { RoofModel } from "../../../wasm/space-truss/space_truss_wasm.js";
 
 const STARTS = 40;
 const TESTS = 60;
@@ -93,6 +94,6 @@ if (isMainThread) {
   fs.writeFileSync(file, `${JSON.stringify({ starts: STARTS, stopping, roofs: out }).replaceAll(',{"', ',\n{"')}\n`);
   console.log("wrote data/extra-number.json");
 } else {
-  await Promise.all([startEngine(wasm("../../../wasm/next-guess/next_guess_wasm_bg.wasm")), startSolver(wasm("./wasm/space_truss_wasm_bg.wasm"))]);
+  await Promise.all([startEngine(wasm("../../../wasm/next-guess/next_guess_wasm_bg.wasm")), startSolver(wasm("../../../wasm/space-truss/space_truss_wasm_bg.wasm"))]);
   parentPort.postMessage(workerData.map((job) => ({ ...job, ...search(job) })));
 }

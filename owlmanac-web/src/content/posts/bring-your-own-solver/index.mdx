@@ -1,0 +1,101 @@
+---
+title: "Bring Your Own Solver"
+description: "Write a Python function that takes some numbers and gives back a cost. The engine finds the numbers that make it cheapest, in your browser and in as few tests as it can."
+pubDate: 2026-12-23T12:00:00Z
+cover: ./cover.png
+coverAlt: "An amber cable that swings wildly on the left, settles towards the right, and ends in a plug just short of a white socket"
+tags: ["Algorithms"]
+tools: ["Python", "Rust", "WebAssembly"]
+series: "The next best guess"
+haunts:
+  - group: Tools
+    id: optimise
+    label: Python function optimiser
+    action: Optimise
+draft: true
+---
+
+import Figure from "@/components/post/Figure.astro";
+import Bench from "./figures/Bench.vue";
+import Telling from "./figures/Telling.vue";
+
+[Last time](../plugging-in-a-roof/), the engine designed a roof without ever knowing it was one. It suggested some numbers, my solver said what they cost, and that was all the two had to say to each other.
+
+So the solver doesn't have to be mine. This time it's yours: a function in Python that takes some numbers and gives back a cost.
+
+## Plug it in
+
+It opens on a small problem with an answer you can check. A drinks can holds 330 ml. How wide should it be to use the least metal? Press "Run 20 tests", then pick another example, change it, or write your own.
+
+<Figure id="optimise" caption="Your code, and an engine to find its cheapest numbers. Each dot is a test, and a cross is a design that broke a limit or couldn't be done. Tap the chart to go back to any test. In blue is what the engine chose, and the percentages are how much of each limit that uses.">
+  <Bench client:visible />
+</Figure>
+
+For the can, it settles on a radius of 3.745 cm, which makes it exactly as tall as it's wide. You can get that with a bit of calculus, and the engine got it by trying about ten cans. Real ones are taller and thinner, partly because their ends are thicker than their walls. Set `LID` to 1.5 and run it again, and it chooses a can about as wide as a real one.
+
+Python runs in your browser, thanks to [Pyodide](https://pyodide.org/). It's a 6 MB download the first time you press the button. Your code never leaves your computer, and it'll still be there when you come back. NumPy and SciPy work too. Import them and they're downloaded as well, which is another 3 MB for NumPy or 17 MB for SciPy, and a longer wait the first time.
+
+## What it needs from you
+
+Two things, and they have to have these names.
+
+**`ranges`** lists the numbers it may choose, and how far each may go. Add a third value for a step: `(4, 16, 1)` is a whole number from 4 to 16.
+
+**`cost`** is a function that takes those numbers and returns what they cost. Less is better. There are three ways it can answer:
+
+```python
+return price                          # what it costs
+return price, {"sag": 0.8, "fit": 1}  # and how much of each limit it uses
+return None                           # this one can't be done at all
+```
+
+"Cost" doesn't have to mean money. It can be weight, carbon, time, or how far a model is from your measurements. If you want more of something rather than less, return it with a minus in front.
+
+The bakery does that. It has two numbers to choose, how many loaves to bake each morning and what to charge, and it returns its profit as a cost below nothing. There's no formula to solve there, only 365 made-up days, some busier than others. The engine finds the best of all 11,041 combinations on its 11th test: 114 loaves at 4.70. On an average day only about 100 customers want one. But an unsold loaf loses 1.50, and a customer who leaves without one loses 3.20, so it pays to bake a few too many.
+
+## Say how much, not just no
+
+If you've used an optimiser before, you may have learnt a trick for designs that break a limit: return a huge cost, like a million, and it'll stay away from them. It's quick, it works with any optimiser, and here it's the worst thing you can do.
+
+I took the steel bracket from the examples, which has four sizes to choose and five limits to keep, and told the engine about broken limits in four different ways. A fine means a cost that goes up by as much as the design is over: 20% over, 20% dearer.
+
+<Figure caption="How far over the best bracket the engine typically is, by what the code returns for one that breaks a limit. The engine and the bracket are the same every time.">
+  <Telling client:visible />
+</Figure>
+
+After 40 tests, the code that says how much of each limit it used is typically half a percent over the best. With a fine it's 10% over, with `None` 29%, and with a million it's 90%.
+
+The reason goes back to [the surface](../a-surface-through-a-few-points/). The engine learns by drawing a smooth surface through what your tests cost, and a million puts a cliff in it. The best bracket uses up two of its limits completely, so it stands right at the edge of that cliff, which is the last place the engine now wants to go. `None` is kinder, as it leaves the costs alone, but it says nothing about how near you were. "Twice too weak" and "1% too weak" sound the same.
+
+So if your solver knows how close it came, pass that on. It usually does: most engineering checks come out as a ratio, and "fail" only means that it's over 1.
+
+## The one line that changed
+
+Here's what became of the loop from the last post:
+
+```ts
+const design = engine.ask();
+const found = python.test(design);                         // your function
+engine.tell(design, found.cost, Object.values(found.uses));
+```
+
+The engine is the same one, down to the last byte. The roof is in the examples too, and that solver is also the same one as before, written in Rust and called from Python this time. Neither can tell the difference.
+
+## When not to use it
+
+- **When a test is quick.** The engine spends up to a few tenths of a second thinking about each suggestion. If your function takes a millisecond, you could run hundreds of tests in that time, and something simpler that does, like the ones in `scipy.optimize`, will do fine. The examples here are all quick, so that you don't have to wait. It pays off when a test takes a minute, or an hour.
+- **When there are many numbers.** Up to about five is comfortable, and ten is the most it takes. If you have more, see whether your solver can work some of them out, as mine does with the tubes.
+- **When the same numbers don't always cost the same.** It never tests the same design twice, so it can't tell a good design from a lucky one. If your function uses random numbers, start them from the same seed every time, as the bakery does.
+- **When a number spans several sizes.** Between 0.001 and 1000, nearly all of the range is above 1. Let it choose the power instead, from -3 to 3, and use `10**x` in your code.
+
+And when it says it's sure, take that as advice. On the roof it's sure after 27 tests, and it's wrong: keep going to 60, and it finds one that's 2.6% cheaper.
+
+There's one more limit, which is the browser's. Python can't start another program on your computer from in here, so if your solver is a commercial package with its own window, this page can't reach it.
+
+## The loop, again
+
+This series began with the loop I used to run by hand: change a number, run the analysis, look at the steel, and go round again. I wanted something that would do the going round for me, simple to use, and general enough to plug into whatever I was working on.
+
+It turned out to need three ideas. Draw a surface through the tests you have, and be honest about where it's guessing. Test wherever you expect to save the most. And have the solver say how close it came, not just yes or no.
+
+The rest is a function that takes some numbers and gives back a cost, and that part is yours to write.

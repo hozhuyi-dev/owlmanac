@@ -61,7 +61,7 @@ export default defineConfig({
   vite: {
     // DuckDB fetches data by URL, so parquet files are never inlined as data: URIs.
     build: { assetsInlineLimit: (file) => (file.endsWith(".parquet") ? false : undefined) },
-    optimizeDeps: { exclude: ["@duckdb/duckdb-wasm"] },
+    optimizeDeps: { exclude: ["@duckdb/duckdb-wasm", "pyodide"] },
     plugins: [
       {
         // DuckDB-WASM's sourcemaps point at apache-arrow sources it doesn't ship, so the dev server

@@ -1,6 +1,6 @@
 # plugging-in-a-roof: how it's made
 
-- **WASM:** two packages that know nothing of each other, joined in `engine/roof.worker.ts`. `space-truss-wasm` into this post's `wasm/`, and `next-guess-wasm`, shared by the series, into `src/wasm/next-guess/` (both generated): `cd owlmanac-web && npm run wasm -- space-truss-wasm next-guess-wasm`.
+- **WASM:** two packages that know nothing of each other, joined in `engine/roof.worker.ts`: `space-truss-wasm` and `next-guess-wasm`, both shared by the series and generated into `src/wasm/`: `cd owlmanac-web && npm run wasm -- space-truss-wasm next-guess-wasm`.
 - **Data:** `data/extra-number.json`, searches with two to four numbers on two of the roofs, and what stopping early would cost. Written by this post's own roofs, engine and solver, in about a minute, once the WASM is built: `cd owlmanac-web && node src/content/posts/plugging-in-a-roof/extra-number.mjs`.
 - **Cover:** the wave roof as the solver sized it, drawn by `cover.mjs`: `cd owlmanac-web && npm run covers -- plugging-in-a-roof`.
 - **The numbers in the prose** come from the haunt as it opens (seed 0), from `data/extra-number.json` (`stopping` is the haunt's own search from 40 starts), and for "Things to try" from the best of three searches of 60 tests each.

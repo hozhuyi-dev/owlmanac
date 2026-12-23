@@ -2,8 +2,8 @@
 // needs to be and coloured by whether it's stretched or squashed.
 import fs from "node:fs";
 import { BG, HEIGHT, LINE, FG, WIDTH, svg } from "../../../../scripts/cover-kit.mjs";
-import { ROOFS, forSolver } from "./engine/roof.ts";
-import init, { RoofModel } from "./wasm/space_truss_wasm.js";
+import { ROOFS, forSolver } from "../../../core/roof/roofs.ts";
+import init, { RoofModel } from "../../../wasm/space-truss/space_truss_wasm.js";
 
 const { roof } = ROOFS.find(({ id }) => id === "wave");
 const [BAYS, DEPTH] = [10, [0.9, 1.1]];
@@ -21,7 +21,7 @@ function view([x, y, z]) {
 }
 
 export default async function cover() {
-  await init({ module_or_path: fs.readFileSync(new URL("./wasm/space_truss_wasm_bg.wasm", import.meta.url)) });
+  await init({ module_or_path: fs.readFileSync(new URL("../../../wasm/space-truss/space_truss_wasm_bg.wasm", import.meta.url)) });
   const model = new RoofModel(forSolver(roof));
   const layout = model.layout(BAYS, Float64Array.from(DEPTH));
   const sized = model.test(BAYS, Float64Array.from(DEPTH));

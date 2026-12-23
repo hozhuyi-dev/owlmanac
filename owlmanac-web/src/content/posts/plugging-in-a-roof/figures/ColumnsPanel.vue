@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { Plan } from "../engine/roof";
+import type { Plan } from "@/core/roof/roofs";
 import type { Studio } from "../engine/use-studio";
 import { MOST_COLUMNS, NEAR_EDGE, mayStand, roomiest } from "../engine/words";
 import PickRow from "./PickRow.vue";

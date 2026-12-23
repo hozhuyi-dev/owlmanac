@@ -1,4 +1,4 @@
-import type { Plan } from "./roof";
+import type { Plan } from "@/core/roof/roofs";
 
 // The roof's surface as the solver hands it over: a grid of points, straight between them. Fine enough to
 // draw, and to tell where on the roof a finger is.
