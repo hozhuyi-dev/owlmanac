@@ -22,6 +22,8 @@ pub enum Failure {
     TooFlexible,
     /// More supports than lower nodes to put on them.
     TooFewNodes,
+    /// Somewhere on the roof the depth's formula gives no number, such as the root of a negative.
+    NoDepth,
     /// The sizes never settled.
     Unsettled,
 }

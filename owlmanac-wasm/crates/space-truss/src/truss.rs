@@ -3,6 +3,7 @@
 
 use crate::formula::{Formula, Place};
 use crate::geometry::{Point, length, plan_distance, sub};
+use crate::sizing::Failure;
 use crate::surface::Surface;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,7 +54,7 @@ const DEPTHS: (f64, f64) = (0.2, 20.0);
 
 impl Truss {
     /// `bays` counts along the roof's longer side; the other side gets as many as keep bays square.
-    /// None when there are more supports than lower nodes to put on them.
+    /// Fails when there are more supports than lower nodes to put on them, or the formula gives no depth.
     pub fn new(
         surface: &Surface,
         supports: &[[f64; 2]],
@@ -61,10 +62,10 @@ impl Truss {
         bays: usize,
         depth: &Formula,
         values: &[f64],
-    ) -> Option<Self> {
+    ) -> Result<Self, Failure> {
         let [along, across] = bays_each_way(surface, bays);
         if supports.len() > along * across {
-            return None;
+            return Err(Failure::TooFewNodes);
         }
         let columns: Vec<Point> = supports.iter().map(|&[u, v]| surface.at(u, v)).collect();
         let reach = furthest(surface, &columns);
@@ -88,7 +89,8 @@ impl Truss {
                         plan_distance(surface.at(u, v), *column)
                     };
                     away(a).total_cmp(&away(b))
-                })?;
+                })
+                .ok_or(Failure::TooFewNodes)?;
             places[nearest] = *support;
             taken.push(nearest);
         }
@@ -108,6 +110,9 @@ impl Truss {
                 let [u, v] = places[i * across + j];
                 let s = nearest_distance(surface.at(u, v), &columns) / reach;
                 let depth = depth.at(Place { u, v, s }, values);
+                if depth.is_nan() {
+                    return Err(Failure::NoDepth);
+                }
                 nodes.push(surface.below(u, v, depth.clamp(DEPTHS.0, DEPTHS.1)));
                 panels.push(Panel {
                     corners: [top(i, j), top(i + 1, j), top(i + 1, j + 1), top(i, j + 1)],
@@ -151,7 +156,7 @@ impl Truss {
             .map(|at| bottom(at / across, at % across))
             .collect();
         let held = held(&nodes, &supports, bearing);
-        Some(Self {
+        Ok(Self {
             nodes,
             members,
             held,

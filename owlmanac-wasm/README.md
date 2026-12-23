@@ -12,7 +12,7 @@ The heavy computations behind Owlmanac's posts, in Rust. Each crate keeps its de
 | [`next-guess`](crates/next-guess/README.md): finding the best design in few tests, and the usual methods to race | parameters, designs, costs | what is being designed, WASM |
 | [`space-truss`](crates/space-truss/README.md): shaping, analysing, sizing and costing a truss roof | `Roof`, `Section`, forces | optimisation, WASM |
 | `sat-cli`: answers and proofs for outside checkers, native only | files | WASM |
-| `sat-lab-wasm`, `star-battle-wasm`, `next-guess-wasm`: bindings, one per post or series | JS values, typed arrays | algorithms: a method only converts and calls |
+| `sat-lab-wasm`, `star-battle-wasm`, `next-guess-wasm`, `space-truss-wasm`: bindings, one per post or series | JS values, typed arrays | algorithms: a method only converts and calls |
 
 ## Rules
 

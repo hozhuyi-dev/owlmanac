@@ -89,6 +89,26 @@ fn holding_the_columns_sideways_stiffens_a_dome() {
 }
 
 #[test]
+fn snow_and_wind_add_up_as_eurocode_says() {
+    // On a flat roof wind presses straight down, as snow does, so every load has the same pattern and
+    // only its size matters.
+    let steel = |snow, wind_down| {
+        let mut roof = Roof::default();
+        roof.pins.iter_mut().for_each(|pin| pin.height = 0.0);
+        roof.loads.snow = snow;
+        roof.loads.wind_down = wind_down;
+        model(roof, "a").evaluate(8, &[2.0]).unwrap().steel
+    };
+    // Alone, each counts in full. Together, the one that matters less is cut: snow of 1 leads with 0.6
+    // of the wind, which comes to 1.6 of either.
+    assert!((steel(1.0, 0.0) - steel(0.0, 1.0)).abs() < 1e-6);
+    assert!((steel(1.0, 1.0) - steel(1.6, 0.0)).abs() < 1e-6);
+    assert!(steel(1.0, 1.0) > steel(1.0, 0.0));
+    // Wind no stronger than maintenance changes nothing on its own.
+    assert!((steel(0.0, 0.4) - steel(0.0, 0.0)).abs() < 1e-6);
+}
+
+#[test]
 fn says_why_a_shape_fails() {
     let failure = |roof, bays, depth: f64| model(roof, "a").evaluate(bays, &[depth]).err();
     let roof = Roof::default;
@@ -96,11 +116,16 @@ fn says_why_a_shape_fails() {
     assert_eq!(failure(roof(), 2, 2.0), Some(Failure::TooFewNodes));
 
     let mut heavy = roof();
-    heavy.loads.imposed = 50.0;
+    heavy.loads.snow = 50.0;
     assert!(matches!(
         failure(heavy, 6, 2.0),
         Some(Failure::TooWeak { .. })
     ));
+
+    assert_eq!(
+        model(roof(), "sqrt(0-a)").evaluate(6, &[2.0]).err(),
+        Some(Failure::NoDepth)
+    );
 
     let one_column = Roof {
         supports: vec![[0.5, 0.5]],

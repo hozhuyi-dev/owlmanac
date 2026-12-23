@@ -25,7 +25,7 @@ def report(what: str, ok: bool, detail: str) -> None:
 
 
 def check(d: dict) -> None:
-    print(d["name"])
+    print(d["name"], d["loads"])
     X = np.array(d["nodes"])
     M = np.array(d["members"])
     n, m = len(X), len(M)
@@ -45,7 +45,7 @@ def check(d: dict) -> None:
     K = (B * (E * area / L)) @ B.T
 
     # Loads, with each panel's area from two triangles.
-    own, g, q, w = (np.zeros((n, 3)) for _ in range(4))
+    own, g, q, s, up, down = (np.zeros((n, 3)) for _ in range(6))
     weight = area * L * 7850 * G
     np.add.at(own[:, 2], M[:, 0], -weight / 2)
     np.add.at(own[:, 2], M[:, 1], -weight / 2)
@@ -58,17 +58,27 @@ def check(d: dict) -> None:
         plan_total += facing[2]
         g[corners, 2] -= d["loads"][0] * np.linalg.norm(facing) / 4
         q[corners, 2] -= d["loads"][1] * facing[2] / 4
-        w[corners] += d["loads"][2] * facing / 4
+        s[corners, 2] -= d["loads"][2] * facing[2] / 4
+        up[corners] += d["loads"][3] * facing / 4
+        down[corners] -= d["loads"][4] * facing / 4
 
     def solve(load: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         moved = np.zeros(3 * n)
         moved[free] = np.linalg.solve(K[np.ix_(free, free)], load.ravel()[free])
         return moved.reshape(n, 3), E * area / L * (B.T @ moved)
 
-    strength = [solve(1.35 * (own + g) + 1.5 * q)[1], solve(own + g + 1.5 * w)[1]]
+    # EN 1990 6.10 and 6.14b. Whichever of snow and wind isn't leading counts at 0.5 and 0.6 of itself.
+    dead = own + g
+    strength = [
+        solve(1.35 * dead + 1.5 * q)[1],
+        solve(1.35 * dead + 1.5 * s + 0.9 * down)[1],
+        solve(1.35 * dead + 0.75 * s + 1.5 * down)[1],
+        solve(dead + 1.5 * up)[1],
+    ]
     tension = np.maximum(np.max(strength, axis=0), 0)
     compression = np.maximum(-np.min(strength, axis=0), 0)
-    sag = max(np.abs(solve(load)[0][:, 2]).max() for load in (own + g + q, own + g + w))
+    stiffness = [dead + q, dead + s + 0.6 * down, dead + 0.5 * s + down, dead + up]
+    sag = max(np.abs(solve(load)[0][:, 2]).max() for load in stiffness)
 
     slenderness = np.sqrt(area * d["fy"] / (np.pi**2 * E * inertia / L**2))
     phi = 0.5 * (1 + 0.21 * (slenderness - 0.2) + slenderness**2)

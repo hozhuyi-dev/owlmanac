@@ -457,6 +457,16 @@ name = "space-truss"
 version = "0.1.0"
 
 [[package]]
+name = "space-truss-wasm"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde-wasm-bindgen",
+ "space-truss",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "star-battle"
 version = "0.1.0"
 dependencies = [

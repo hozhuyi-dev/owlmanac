@@ -1,6 +1,8 @@
 //! The depth formula a reader writes, such as `a + b*(1-s)`. `u`, `v` and `s` say where on the roof
 //! it's being asked; every other letter is a parameter.
 
+use std::fmt;
+
 /// Where on the roof: `u` and `v` across it, `s` from 0 at a support to 1 at the furthest point.
 #[derive(Clone, Copy, Debug)]
 pub struct Place {
@@ -17,6 +19,19 @@ pub enum FormulaError {
     Unfinished,
     TooLong,
 }
+
+impl fmt::Display for FormulaError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Unexpected(sign, at) => write!(f, "“{sign}” can't go at character {}", at + 1),
+            Self::UnknownFunction(name) => write!(f, "there's no function called “{name}”"),
+            Self::Unfinished => write!(f, "something is missing at the end"),
+            Self::TooLong => write!(f, "it's longer than {LONGEST} characters"),
+        }
+    }
+}
+
+impl std::error::Error for FormulaError {}
 
 /// Also bounds how deeply brackets nest, so reading a formula can't exhaust the stack.
 const LONGEST: usize = 200;

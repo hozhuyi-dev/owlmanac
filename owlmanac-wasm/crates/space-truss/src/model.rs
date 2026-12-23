@@ -42,7 +42,8 @@ pub struct Rates {
 
 impl Default for Roof {
     /// 40 × 30 m, gently domed, on six columns, in S355. The rates are placeholders: only their
-    /// ratio moves the best shape.
+    /// ratio moves the best shape. There's no snow, and no wind pressing down: up to about 0.4 kN/m²
+    /// it would change next to nothing, as maintenance needs that much strength anyway.
     fn default() -> Self {
         let edge = [0.0, 0.5, 1.0];
         let pins = edge
@@ -69,8 +70,10 @@ impl Default for Roof {
             bearing: Bearing::Sliding,
             loads: Loads {
                 permanent: 0.5,
-                imposed: 0.4,
-                uplift: 0.8,
+                maintenance: 0.4,
+                snow: 0.0,
+                wind_up: 0.8,
+                wind_down: 0.0,
             },
             steel: Steel::S355,
             slenderness: 200.0,
@@ -129,10 +132,10 @@ impl Model {
         &self.surface
     }
 
-    /// Lays out, sizes and costs one shape: how many bays along the longer side, and a value for
-    /// each of the depth formula's parameters.
-    pub fn evaluate(&self, bays: usize, depth: &[f64]) -> Result<Design, Failure> {
-        let truss = Truss::new(
+    /// One shape before it's sized: how many bays along the longer side, and a value for each of the
+    /// depth formula's parameters.
+    pub fn layout(&self, bays: usize, depth: &[f64]) -> Result<Truss, Failure> {
+        Truss::new(
             &self.surface,
             &self.roof.supports,
             self.roof.bearing,
@@ -140,7 +143,11 @@ impl Model {
             &self.depth,
             depth,
         )
-        .ok_or(Failure::TooFewNodes)?;
+    }
+
+    /// Lays out, sizes and costs one shape, given as for `layout`.
+    pub fn evaluate(&self, bays: usize, depth: &[f64]) -> Result<Design, Failure> {
+        let truss = self.layout(bays, depth)?;
         let ends: Vec<[usize; 2]> = truss.members.iter().map(|member| member.ends).collect();
         let sized = Sizer {
             truss: &truss,

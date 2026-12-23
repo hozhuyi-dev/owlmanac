@@ -38,6 +38,7 @@ The last rebuilds five designs' stiffness, loads and Eurocode checks in NumPy, s
 - **Sizing is fully stressed design, then virtual work.** Each member gets the lightest tube that carries its force until nothing changes. If the roof still sags too far, the members where a kilogram saves the most movement are thickened. It's a good design, not a proven lightest one.
 - **Buckling is checked for every member,** as a strut pinned at its nodes, and combined with bending from its own weight (6.3.3, Annex B). Own weight adds up to about 6% to a member's use and 0.6% to the best roof's cost. Buckling governs most members: a 6 m top bar keeps about a third of its strength.
 - **The whole roof doesn't buckle first.** `check_truss.py` finds the elastic load factor: 107 near the best shape, 21 for a 0.7 m deep roof. Above 10, linear analysis is allowed (5.2.1). It isn't checked while optimising.
+- **Four load combinations,** with EN 1990's recommended factors: maintenance alone, snow leading, wind pressing down leading, and uplift against the least weight. Snow and downward wind count at 0.5 and 0.6 of themselves when the other leads. The default roof has only maintenance and uplift: a downward wind of up to about the same 0.4 kN/m² needs no more strength, as the two are never combined.
 - **Two costs had to be added,** as without them the cheapest roof was absurd: 8 m bays, over 4 m deep, with bars far more slender than anyone would build.
   - *Purlins* span between nodes, so they weigh more the further apart nodes are: 1 kg/m² per metre of bay, a round figure, not a design.
   - *Slenderness* is limited to 200. Eurocode 3 sets no limit; this is common practice.
@@ -58,4 +59,4 @@ The default roof's best shape under each assumption, from `sensitivity` (depths 
 
 ## Not checked
 
-Joints, loads landing between nodes (purlins must sit on them), snow, patterned load, and the purlins themselves. It's for studying shapes, not for building one.
+Joints, loads landing between nodes (purlins must sit on them), drifting snow, wind that differs from place to place, and the purlins themselves. It's for studying shapes, not for building one.
