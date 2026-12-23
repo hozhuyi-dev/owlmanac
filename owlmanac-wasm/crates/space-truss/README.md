@@ -15,7 +15,7 @@ src/
   eurocode.rs   EN 1993-1-1 for tubes: tension, flexural buckling, and bending from own weight
   catalogue.rs  the shortlist of CHS sizes
   sizing.rs     strong enough, then stiff enough
-  bin/landscape.rs   cost over depth and bays, sizing every combination
+  bin/landscape.rs   steel and nodes over depth and bays, sizing every combination
 examples/sensitivity.rs   how far each assumption moves the best shape
 tests/integration/        frames solved by hand, and what must be true of whole designs
 ```

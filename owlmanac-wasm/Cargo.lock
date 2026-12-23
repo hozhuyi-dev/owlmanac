@@ -224,6 +224,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "next-guess-wasm"
+version = "0.1.0"
+dependencies = [
+ "next-guess",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

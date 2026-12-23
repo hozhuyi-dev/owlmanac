@@ -1,0 +1,73 @@
+---
+title: "Twenty Tries"
+description: "A roof has hundreds of possible shapes, and testing one takes time. How good a design can you find in twenty tries? Play against the usual ways of searching."
+pubDate: 2026-12-23T08:00:00Z
+cover: ./cover.png
+coverAlt: "Twenty domed steel roofs on six columns, each a truss with its own depth and spacing of members"
+tags: ["Algorithms", "Structural Engineering"]
+tools: ["Rust", "WebAssembly"]
+series: "The next best guess"
+draft: true
+---
+
+import Figure from "@/components/post/Figure.astro";
+import TwentyTries from "./figures/TwentyTries.vue";
+import TypicalRuns from "./figures/TypicalRuns.vue";
+
+## The loop I ran by hand
+
+When I worked as a structural engineer, a lot of design came down to one loop. Generate the structure from a few numbers, with a Python script or in Grasshopper. Take it into a separate, commercial finite element program and analyse it. Take the forces out and design every member. Look at how much steel it needs. Then change one of the numbers and go round again.
+
+Each lap taught me something about that one design. Which number to change next, and by how much, was up to me. So was when to stop, and stopping never meant I'd found the best design, only the best of the ones I'd tried.
+
+What I wanted was something that would run the loop for me. I'd tell it which numbers it could change and how far, plug in whatever I was using to analyse and design, and say what I was trying to keep low. It would come back with the best design it could find. There's software that does this, but I never came across anything both simple to use and general enough to plug into whatever I was working on. This series builds one.
+
+First, though, it's worth seeing why the obvious ways of searching aren't enough.
+
+## A roof with two numbers
+
+Here's a roof, 40 by 30 metres, gently domed and standing on six columns. It's a space truss: two layers of steel tubes joined by diagonals. Two numbers set its shape. One is how many bays the long side is divided into, and the other is how deep the truss is.
+
+Neither has an obvious best. A deeper truss carries its load with smaller forces, but its diagonals get longer, and long tubes buckle easily, so they have to be thicker. Fewer bays means fewer joints to make, but longer tubes again, and heavier beams to carry the roofing between them.
+
+Testing a shape means going round the whole loop: lay out the truss, analyse it, pick a tube for every member that passes Eurocode 3, the European code for steel, and add up the cost of the steel and the joints. What happens inside doesn't matter yet. Treat it as a sealed box: two numbers go in, one cost comes out. A later post opens it.
+
+You have twenty tries. Tap the map to test a roof, and find the cheapest one you can. A stronger colour is a cheaper roof, compared with the others you've tested. When you're done, the map shows what every roof costs, and how four other ways of searching did with twenty tries of their own. Tap a name to watch it search.
+
+<Figure caption="Twenty tries to find the cheapest roof. Every try is a whole truss, analysed and sized; drag the roof to turn it. Play again for a new price per joint, which moves the best roof.">
+  <TwentyTries client:visible />
+</Figure>
+
+I can only show you the whole map because this roof is small and its solver is fast. I worked out all 949 shapes beforehand, in a few seconds. If each one took an hour, that would be more than a month of computing, and with a few more numbers to choose, no amount of patience would cover them all. That's when it matters where you spend your tries.
+
+## Four ways to search
+
+**A grid** spreads its tries evenly. It's the natural thing to do, and it's easy to explain to someone else. But you have to decide how fine it is before you start, and nothing it finds along the way changes where it looks.
+
+**Random** picks each design without looking at the last. That sounds worse than a grid, and it's often no worse at all.
+
+**A genetic algorithm** starts out random, then breeds the better designs: it takes two, mixes their numbers, nudges the result a little and tests that. It's what a lot of optimisation tools reach for, because it works on almost anything.
+
+**One at a time** is the loop from the start of this post, run by hand. Change one number. If that helped, keep going the same way. If not, try the other way, then the other number, then smaller steps.
+
+One game is mostly luck, so here are 200 of each. The dashed line is 1% over the best, which I'll count as finding it.
+
+<Figure caption="How far over the cheapest roof each method typically is (the median of 200 random starts) after each number of tests. A grid has no luck in it, only a size, so its line is a different grid at each point.">
+  <TypicalRuns client:visible />
+</Figure>
+
+The grid's line is the strangest. More tries don't reliably make it better. A grid of 24 lands almost on the best roof, and a grid of 25 is 4.4% over, because what matters is whether a point happens to fall near the bottom of the valley. You'd have no way of knowing which kind you'd got.
+
+Random search gets there within twenty tries 29% of the time, and the genetic algorithm 40%. The genetic algorithm does learn, but it needs a population of designs before it has anything to breed from, and twenty tries is barely enough to get going. Both are fine when tests are cheap.
+
+One at a time does best, at 73%. But when it's unlucky it's very unlucky: one start in ten still hasn't found the best roof after 38 tests. And this is the easy case. With two numbers there are only four ways to step. With four or five numbers, far more of its tries go on finding out which way is down.
+
+## What you did
+
+If you beat some of them, think about how. You probably began by spreading a few tries around. Then you noticed that very shallow roofs were terrible, and stopped testing them. You found somewhere good and looked around it. At some point you may have tried a spot you knew nothing about, just in case.
+
+None of the four does all of that. The grid and random search ignore everything they've seen. The genetic algorithm and one-at-a-time look only at where the good designs are. You did something else: you built up a picture of the whole map from a handful of points, including a feel for which parts you weren't sure about, and used it to choose the next try.
+
+## Next
+
+That picture is something a computer can draw. The next post does it: given a few tested designs, guess the cost of all the others, and say how sure you are of each guess.
